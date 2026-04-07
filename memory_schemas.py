@@ -50,6 +50,9 @@ class MemoryDecision(MemorySchemaModel):
     sources: list[SourceRef] = Field(default_factory=list)
     first_seen_in: str
     last_seen_in: str
+    superseded_by: str | None = None
+    resolved_in: str | None = None
+    resolution_note: str | None = None
 
 
 class MemoryActionItem(MemorySchemaModel):
@@ -60,6 +63,8 @@ class MemoryActionItem(MemorySchemaModel):
     sources: list[SourceRef] = Field(default_factory=list)
     first_seen_in: str
     last_seen_in: str
+    resolved_in: str | None = None
+    resolution_note: str | None = None
 
 
 class MemoryOpenQuestion(MemorySchemaModel):
@@ -69,6 +74,8 @@ class MemoryOpenQuestion(MemorySchemaModel):
     sources: list[SourceRef] = Field(default_factory=list)
     first_seen_in: str
     last_seen_in: str
+    resolved_in: str | None = None
+    resolution_note: str | None = None
 
 
 class RecentChange(MemorySchemaModel):
@@ -89,6 +96,7 @@ class TopicMemory(MemorySchemaModel):
     aliases: list[str] = Field(default_factory=list)
     background: str = ""
     current_state: str = ""
+    change_highlights: list[str] = Field(default_factory=list)
     key_points: list[str] = Field(default_factory=list)
     decisions: list[MemoryDecision] = Field(default_factory=list)
     action_items: list[MemoryActionItem] = Field(default_factory=list)

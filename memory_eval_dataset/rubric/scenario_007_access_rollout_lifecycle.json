@@ -1,0 +1,127 @@
+{
+  "topics": [
+    {
+      "topic": "Scoped access rollout",
+      "aliases": [],
+      "required_context_keywords": [
+        "august 5",
+        "august 12",
+        "20 internal users"
+      ],
+      "required_state_keywords": [
+        "august 12",
+        "active decision"
+      ],
+      "required_change_keywords": [
+        "new decision",
+        "august 12"
+      ],
+      "required_source_meetings": [
+        "case_104_access_rollout_plan",
+        "case_105_access_rollout_review",
+        "case_106_access_rollout_close"
+      ],
+      "min_supporting_meetings": 3,
+      "expected_decisions": [
+        {
+          "text": "Roll out scoped access to 20 internal users on August 5.",
+          "aliases": [],
+          "timestamp": "00:22",
+          "status": "superseded"
+        },
+        {
+          "text": "Move the scoped access rollout to August 12.",
+          "aliases": [],
+          "timestamp": "00:24",
+          "status": "active"
+        },
+        {
+          "text": "Open scoped access to 20 internal users on August 12.",
+          "aliases": [],
+          "timestamp": "00:16",
+          "status": "active"
+        }
+      ],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Rollout readiness",
+      "aliases": [],
+      "required_context_keywords": [
+        "legal",
+        "audit logging",
+        "support note"
+      ],
+      "required_state_keywords": [
+        "open action item",
+        "support"
+      ],
+      "required_change_keywords": [
+        "completed",
+        "support rollout note"
+      ],
+      "required_source_meetings": [
+        "case_104_access_rollout_plan",
+        "case_105_access_rollout_review",
+        "case_106_access_rollout_close"
+      ],
+      "min_supporting_meetings": 3,
+      "expected_decisions": [],
+      "expected_action_items": [
+        {
+          "task": "Finish audit logging validation.",
+          "aliases": [],
+          "timestamp": "00:51",
+          "status": "done"
+        },
+        {
+          "task": "Send the support rollout note.",
+          "aliases": [],
+          "timestamp": "00:44",
+          "status": "open"
+        }
+      ],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Legal approval",
+      "aliases": [],
+      "required_context_keywords": [
+        "legal",
+        "approved",
+        "wording changes"
+      ],
+      "required_state_keywords": [
+        "legal",
+        "approved"
+      ],
+      "required_change_keywords": [
+        "completed",
+        "question resolved"
+      ],
+      "required_source_meetings": [
+        "case_104_access_rollout_plan",
+        "case_105_access_rollout_review"
+      ],
+      "min_supporting_meetings": 2,
+      "expected_decisions": [],
+      "expected_action_items": [
+        {
+          "task": "Send the draft scoped access policy to legal.",
+          "aliases": [],
+          "timestamp": "00:39",
+          "status": "done"
+        }
+      ],
+      "expected_open_questions": [
+        {
+          "question": "Will legal approve the scoped access policy this week?",
+          "aliases": [],
+          "timestamp": "01:04",
+          "status": "resolved"
+        }
+      ]
+    }
+  ]
+}

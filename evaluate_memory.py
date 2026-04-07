@@ -148,6 +148,7 @@ def evaluate_scenario(
 
     context_coverages: list[float] = []
     current_state_coverages: list[float] = []
+    change_coverages: list[float] = []
     support_source_present = 0
     support_source_scored = 0
     source_meeting_coverages: list[float] = []
@@ -164,6 +165,12 @@ def evaluate_scenario(
         )
         current_state_coverages.append(
             _keyword_coverage(memory.get("current_state", ""), spec.get("required_state_keywords", []))
+        )
+        change_coverages.append(
+            _keyword_coverage(
+                " ".join(memory.get("change_highlights", [])),
+                spec.get("required_change_keywords", []),
+            )
         )
         source_meeting_coverages.append(
             _source_meeting_coverage(
@@ -213,6 +220,7 @@ def evaluate_scenario(
             **topic_metrics,
             "context_keyword_coverage": _average(context_coverages),
             "current_state_keyword_coverage": _average(current_state_coverages),
+            "change_keyword_coverage": _average(change_coverages),
             "source_meeting_coverage": _average(source_meeting_coverages),
             "supporting_meeting_satisfaction": _average(supporting_meeting_satisfaction),
             "operational_parent_link_rate": _average(parent_link_rates),
@@ -252,6 +260,8 @@ def _evaluate_entity_group(
 
     source_backed = 0
     timestamp_exact = 0
+    status_exact = 0
+    status_scored = 0
 
     for predicted_index, gold_index in matches:
         predicted = predicted_items[predicted_index]
@@ -260,14 +270,22 @@ def _evaluate_entity_group(
             source_backed += 1
         if _normalize_text(predicted.get("timestamp")) == _normalize_text(gold.get("timestamp")):
             timestamp_exact += 1
+        gold_status = _normalize_text(gold.get("status"))
+        if gold_status:
+            status_scored += 1
+            if _normalize_text(predicted.get("status")) == gold_status:
+                status_exact += 1
 
     matched_items = len(matches)
     return {
         **metrics,
         "source_backed_rate": _safe_divide(source_backed, matched_items),
         "timestamp_exact_rate": _safe_divide(timestamp_exact, matched_items),
+        "status_exact_rate": _safe_divide(status_exact, status_scored),
         "source_backed_count": source_backed,
         "timestamp_exact_count": timestamp_exact,
+        "status_exact_count": status_exact,
+        "status_scored_items": status_scored,
         "matched_items": matched_items,
     }
 
@@ -287,6 +305,7 @@ def _flatten_entities(
                     "text": item.get(text_field, ""),
                     "sources": item.get("sources", []),
                     "timestamp": first_source.get("timestamp"),
+                    "status": item.get("status", ""),
                 }
             )
     return flattened
@@ -308,6 +327,7 @@ def _flatten_gold_entities(topic_specs: list[dict[str, Any]], entity_key: str) -
                     "text": item.get("text") or item.get("task") or item.get("question") or "",
                     "aliases": item.get("aliases", []),
                     "timestamp": item.get("timestamp"),
+                    "status": item.get("status", ""),
                 }
             )
     return flattened
@@ -531,6 +551,7 @@ def _empty_aggregate() -> dict[str, float]:
         "topic_f1": 0.0,
         "context_keyword_coverage": 0.0,
         "current_state_keyword_coverage": 0.0,
+        "change_keyword_coverage": 0.0,
         "source_meeting_coverage": 0.0,
         "supporting_meeting_satisfaction": 0.0,
         "operational_parent_link_rate": 0.0,
@@ -538,10 +559,16 @@ def _empty_aggregate() -> dict[str, float]:
         "support_source_presence_rate": 0.0,
         "decision_f1": 0.0,
         "decision_source_backed_rate": 0.0,
+        "decision_status_exact_count": 0.0,
+        "decision_status_scored_items": 0.0,
         "action_item_f1": 0.0,
         "action_item_source_backed_rate": 0.0,
+        "action_item_status_exact_count": 0.0,
+        "action_item_status_scored_items": 0.0,
         "open_question_f1": 0.0,
         "open_question_source_backed_rate": 0.0,
+        "open_question_status_exact_count": 0.0,
+        "open_question_status_scored_items": 0.0,
         "duplication_ratio": 0.0,
     }
 
@@ -553,6 +580,9 @@ def _accumulate(aggregate: dict[str, float], scenario_report: dict[str, Any]) ->
     aggregate["context_keyword_coverage"] += scenario_report["topics"]["context_keyword_coverage"]
     aggregate["current_state_keyword_coverage"] += scenario_report["topics"][
         "current_state_keyword_coverage"
+    ]
+    aggregate["change_keyword_coverage"] += scenario_report["topics"][
+        "change_keyword_coverage"
     ]
     aggregate["source_meeting_coverage"] += scenario_report["topics"][
         "source_meeting_coverage"
@@ -571,13 +601,29 @@ def _accumulate(aggregate: dict[str, float], scenario_report: dict[str, Any]) ->
     aggregate["decision_source_backed_rate"] += scenario_report["decisions"][
         "source_backed_rate"
     ]
+    aggregate["decision_status_exact_count"] += scenario_report["decisions"]["status_exact_count"]
+    aggregate["decision_status_scored_items"] += scenario_report["decisions"][
+        "status_scored_items"
+    ]
     aggregate["action_item_f1"] += scenario_report["action_items"]["f1"]
     aggregate["action_item_source_backed_rate"] += scenario_report["action_items"][
         "source_backed_rate"
     ]
+    aggregate["action_item_status_exact_count"] += scenario_report["action_items"][
+        "status_exact_count"
+    ]
+    aggregate["action_item_status_scored_items"] += scenario_report["action_items"][
+        "status_scored_items"
+    ]
     aggregate["open_question_f1"] += scenario_report["open_questions"]["f1"]
     aggregate["open_question_source_backed_rate"] += scenario_report["open_questions"][
         "source_backed_rate"
+    ]
+    aggregate["open_question_status_exact_count"] += scenario_report["open_questions"][
+        "status_exact_count"
+    ]
+    aggregate["open_question_status_scored_items"] += scenario_report["open_questions"][
+        "status_scored_items"
     ]
     aggregate["duplication_ratio"] += scenario_report["duplication"][
         "cross_topic_duplicate_text_ratio"
@@ -587,7 +633,22 @@ def _accumulate(aggregate: dict[str, float], scenario_report: dict[str, Any]) ->
 def _finalize_aggregate(aggregate: dict[str, float], scenarios_evaluated: int) -> dict[str, float]:
     if scenarios_evaluated == 0:
         return {}
-    return {key: value / scenarios_evaluated for key, value in aggregate.items()}
+    summary = {
+        key: value / scenarios_evaluated
+        for key, value in aggregate.items()
+        if not key.endswith("_count") and not key.endswith("_items")
+    }
+    summary["decision_status_exact_rate"] = _safe_divide(
+        aggregate["decision_status_exact_count"], aggregate["decision_status_scored_items"]
+    )
+    summary["action_item_status_exact_rate"] = _safe_divide(
+        aggregate["action_item_status_exact_count"], aggregate["action_item_status_scored_items"]
+    )
+    summary["open_question_status_exact_rate"] = _safe_divide(
+        aggregate["open_question_status_exact_count"],
+        aggregate["open_question_status_scored_items"],
+    )
+    return summary
 
 
 def _format_report(report: dict[str, Any]) -> str:
@@ -607,6 +668,7 @@ def _format_report(report: dict[str, Any]) -> str:
             f"- current state keyword coverage: "
             f"{report['summary']['current_state_keyword_coverage']:.3f}"
         ),
+        f"- change keyword coverage: {report['summary']['change_keyword_coverage']:.3f}",
         f"- source meeting coverage: {report['summary']['source_meeting_coverage']:.3f}",
         (
             f"- supporting meeting satisfaction: "
@@ -623,15 +685,24 @@ def _format_report(report: dict[str, Any]) -> str:
         ),
         f"- decisions f1: {report['summary']['decision_f1']:.3f}",
         f"- decision source-backed rate: {report['summary']['decision_source_backed_rate']:.3f}",
+        f"- decision status exact rate: {report['summary']['decision_status_exact_rate']:.3f}",
         f"- action items f1: {report['summary']['action_item_f1']:.3f}",
         (
             f"- action item source-backed rate: "
             f"{report['summary']['action_item_source_backed_rate']:.3f}"
         ),
+        (
+            f"- action item status exact rate: "
+            f"{report['summary']['action_item_status_exact_rate']:.3f}"
+        ),
         f"- open questions f1: {report['summary']['open_question_f1']:.3f}",
         (
             f"- open question source-backed rate: "
             f"{report['summary']['open_question_source_backed_rate']:.3f}"
+        ),
+        (
+            f"- open question status exact rate: "
+            f"{report['summary']['open_question_status_exact_rate']:.3f}"
         ),
         f"- cross-topic duplicate text ratio: {report['summary']['duplication_ratio']:.3f}",
         "",
@@ -644,6 +715,7 @@ def _format_report(report: dict[str, Any]) -> str:
                 f"- {scenario['scenario']}: topics_f1={scenario['topics']['f1']:.3f}, "
                 f"context_cov={scenario['topics']['context_keyword_coverage']:.3f}, "
                 f"state_cov={scenario['topics']['current_state_keyword_coverage']:.3f}, "
+                f"change_cov={scenario['topics']['change_keyword_coverage']:.3f}, "
                 f"source_cov={scenario['topics']['source_meeting_coverage']:.3f}, "
                 f"supporting_ok={scenario['topics']['supporting_meeting_satisfaction']:.3f}, "
                 f"parent_link={scenario['topics']['operational_parent_link_rate']:.3f}, "

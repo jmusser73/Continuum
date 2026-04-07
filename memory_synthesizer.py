@@ -128,6 +128,7 @@ def synthesize_topic_memories(meeting_records: list[MeetingRecord]) -> list[Topi
             + [supporting.meeting_id for supporting in memory.supporting_meetings if supporting.meeting_id]
         )
         memory.background = _build_background(memory)
+        memory.change_highlights = _build_change_highlights(memory)
         memory.key_points = _build_key_points(memory)
         memory.current_state = _build_current_state(memory)
         memory.last_updated = memory.source_meetings[-1] if memory.source_meetings else None
@@ -645,47 +646,82 @@ def _merge_topic_summary(
 
 def _merge_decision(memory: TopicMemory, meeting_id: str, decision: Decision) -> None:
     existing = _find_memory_decision(memory.decisions, decision.text)
+    normalized_status = _normalize_decision_status(decision.status)
     if existing:
         _append_source(existing.sources, meeting_id, decision.timestamp, decision.evidence)
         existing.last_seen_in = meeting_id
-        _append_recent_change(memory, "decision_seen", decision.text, meeting_id, decision.timestamp)
+        if normalized_status != existing.status:
+            existing.status = normalized_status
+            existing.resolution_note = _clean_text(
+                decision.resolution_note or decision.evidence or existing.resolution_note
+            ) or None
+            if normalized_status == "superseded":
+                existing.resolved_in = meeting_id
+            _append_recent_change(
+                memory,
+                f"decision_status_{normalized_status}",
+                decision.text,
+                meeting_id,
+                decision.timestamp,
+            )
+        else:
+            _append_recent_change(memory, "decision_seen", decision.text, meeting_id, decision.timestamp)
         return
 
-    memory.decisions.append(
-        MemoryDecision(
-            text=_clean_text(decision.text),
-            status=_clean_text(decision.status) or "active",
-            sources=[_source_ref(meeting_id, decision.timestamp, decision.evidence)],
-            first_seen_in=meeting_id,
-            last_seen_in=meeting_id,
-        )
+    created = MemoryDecision(
+        text=_clean_text(decision.text),
+        status=normalized_status,
+        sources=[_source_ref(meeting_id, decision.timestamp, decision.evidence)],
+        first_seen_in=meeting_id,
+        last_seen_in=meeting_id,
+        resolved_in=meeting_id if normalized_status == "superseded" else None,
+        resolution_note=_clean_text(decision.resolution_note or decision.evidence) or None,
     )
+    memory.decisions.append(created)
+    if normalized_status == "active":
+        _link_recent_superseded_decision(memory, created.text, meeting_id)
     _append_recent_change(memory, "decision_added", decision.text, meeting_id, decision.timestamp)
 
 
 def _merge_action_item(memory: TopicMemory, meeting_id: str, action_item: ActionItem) -> None:
     existing = _find_memory_action_item(memory.action_items, action_item)
+    normalized_status = _normalize_action_item_status(action_item.status)
     if existing:
         _append_source(existing.sources, meeting_id, action_item.timestamp, action_item.evidence)
         existing.last_seen_in = meeting_id
-        if action_item.status:
-            existing.status = action_item.status
+        if normalized_status != existing.status:
+            existing.status = normalized_status
+            existing.resolution_note = _clean_text(
+                action_item.resolution_note or action_item.evidence or existing.resolution_note
+            ) or None
+            if normalized_status in {"done", "cancelled"}:
+                existing.resolved_in = meeting_id
+            _append_recent_change(
+                memory,
+                f"action_item_status_{normalized_status}",
+                action_item.task,
+                meeting_id,
+                action_item.timestamp,
+            )
+        else:
+            _append_recent_change(memory, "action_item_seen", action_item.task, meeting_id, action_item.timestamp)
         if action_item.due_date:
             existing.due_date = action_item.due_date
         if action_item.owner:
             existing.owner = action_item.owner
-        _append_recent_change(memory, "action_item_seen", action_item.task, meeting_id, action_item.timestamp)
         return
 
     memory.action_items.append(
         MemoryActionItem(
             task=_clean_text(action_item.task),
             owner=action_item.owner,
-            status=_clean_text(action_item.status) or "open",
+            status=normalized_status,
             due_date=action_item.due_date,
             sources=[_source_ref(meeting_id, action_item.timestamp, action_item.evidence)],
             first_seen_in=meeting_id,
             last_seen_in=meeting_id,
+            resolved_in=meeting_id if normalized_status in {"done", "cancelled"} else None,
+            resolution_note=_clean_text(action_item.resolution_note or action_item.evidence) or None,
         )
     )
     _append_recent_change(memory, "action_item_added", action_item.task, meeting_id, action_item.timestamp)
@@ -693,22 +729,44 @@ def _merge_action_item(memory: TopicMemory, meeting_id: str, action_item: Action
 
 def _merge_open_question(memory: TopicMemory, meeting_id: str, question: OpenQuestion) -> None:
     existing = _find_memory_open_question(memory.open_questions, question)
+    normalized_status = _normalize_open_question_status(getattr(question, "status", "open"))
     if existing:
         _append_source(existing.sources, meeting_id, question.timestamp, question.evidence)
         existing.last_seen_in = meeting_id
         if question.owner:
             existing.owner = question.owner
-        _append_recent_change(memory, "open_question_seen", question.question, meeting_id, question.timestamp)
+        if normalized_status != existing.status:
+            existing.status = normalized_status
+            existing.resolution_note = _clean_text(
+                getattr(question, "resolution_note", None)
+                or question.evidence
+                or existing.resolution_note
+            ) or None
+            if normalized_status == "resolved":
+                existing.resolved_in = meeting_id
+            _append_recent_change(
+                memory,
+                f"open_question_status_{normalized_status}",
+                question.question,
+                meeting_id,
+                question.timestamp,
+            )
+        else:
+            _append_recent_change(memory, "open_question_seen", question.question, meeting_id, question.timestamp)
         return
 
     memory.open_questions.append(
         MemoryOpenQuestion(
             question=_clean_text(question.question),
             owner=question.owner,
-            status="open",
+            status=normalized_status,
             sources=[_source_ref(meeting_id, question.timestamp, question.evidence)],
             first_seen_in=meeting_id,
             last_seen_in=meeting_id,
+            resolved_in=meeting_id if normalized_status == "resolved" else None,
+            resolution_note=_clean_text(
+                getattr(question, "resolution_note", None) or question.evidence
+            ) or None,
         )
     )
     _append_recent_change(memory, "open_question_added", question.question, meeting_id, question.timestamp)
@@ -794,6 +852,43 @@ def _find_memory_open_question(
     return None
 
 
+def _normalize_decision_status(status: str | None) -> str:
+    normalized = _normalize_match_text(status or "")
+    if normalized in {"superseded", "replaced"}:
+        return "superseded"
+    return "active"
+
+
+def _normalize_action_item_status(status: str | None) -> str:
+    normalized = _normalize_match_text(status or "")
+    if normalized in {"done", "completed", "complete", "closed"}:
+        return "done"
+    if normalized in {"blocked", "on hold"}:
+        return "blocked"
+    if normalized in {"cancelled", "canceled"}:
+        return "cancelled"
+    return "open"
+
+
+def _normalize_open_question_status(status: str | None) -> str:
+    normalized = _normalize_match_text(status or "")
+    if normalized in {"resolved", "answered", "closed"}:
+        return "resolved"
+    return "open"
+
+
+def _link_recent_superseded_decision(memory: TopicMemory, replacement_text: str, meeting_id: str) -> None:
+    for decision in reversed(memory.decisions):
+        if decision.last_seen_in != meeting_id:
+            continue
+        if decision.status != "superseded":
+            continue
+        if decision.superseded_by:
+            continue
+        decision.superseded_by = replacement_text
+        return
+
+
 def _append_source(sources: list[SourceRef], meeting_id: str, timestamp: str | None, evidence: str | None) -> None:
     candidate = _source_ref(meeting_id, timestamp, evidence)
     for source in sources:
@@ -842,13 +937,21 @@ def _build_current_state(memory: TopicMemory) -> str:
     else:
         latest_summary = ""
 
-    if memory.decisions:
-        parts.append(f"{len(memory.decisions)} decision(s) recorded")
+    active_decisions = [item for item in memory.decisions if item.status == "active"]
+    if active_decisions:
+        parts.append(f"{len(active_decisions)} active decision(s)")
+    superseded_decisions = [item for item in memory.decisions if item.status == "superseded"]
+    if superseded_decisions:
+        parts.append(f"{len(superseded_decisions)} superseded decision(s)")
     open_actions = [item for item in memory.action_items if item.status.casefold() == "open"]
     if open_actions:
         parts.append(f"{len(open_actions)} open action item(s)")
-    if memory.open_questions:
-        parts.append(f"{len(memory.open_questions)} unresolved question(s)")
+    blocked_actions = [item for item in memory.action_items if item.status.casefold() == "blocked"]
+    if blocked_actions:
+        parts.append(f"{len(blocked_actions)} blocked action item(s)")
+    unresolved_questions = [item for item in memory.open_questions if item.status == "open"]
+    if unresolved_questions:
+        parts.append(f"{len(unresolved_questions)} unresolved question(s)")
     if memory.child_topic_ids:
         parts.append(f"{len(memory.child_topic_ids)} linked subtopic(s)")
     if latest_summary:
@@ -877,6 +980,7 @@ def _build_key_points(memory: TopicMemory) -> list[str]:
 
     if memory.background:
         points.append(memory.background)
+    points.extend(memory.change_highlights)
 
     direct_supporting = [supporting for supporting in memory.supporting_meetings if not supporting.inherited]
     for supporting in direct_supporting:
@@ -888,6 +992,52 @@ def _build_key_points(memory: TopicMemory) -> list[str]:
         points.extend(supporting.relevant_open_questions)
 
     return _dedupe_strings(points)[:12]
+
+
+def _build_change_highlights(memory: TopicMemory) -> list[str]:
+    meaningful_changes = [
+        change for change in memory.recent_changes if _is_meaningful_change_kind(change.kind)
+    ]
+    if not meaningful_changes:
+        return []
+
+    latest_meeting_id = meaningful_changes[-1].meeting_id
+    latest_changes = [
+        change for change in meaningful_changes if change.meeting_id == latest_meeting_id
+    ]
+    highlights: list[str] = []
+    for change in latest_changes:
+        rendered = _render_change_highlight(change)
+        if rendered:
+            highlights = _append_unique_text(highlights, rendered)
+    return highlights[:5]
+
+
+def _is_meaningful_change_kind(kind: str) -> bool:
+    normalized = _normalize_match_text(kind)
+    if normalized.endswith("seen"):
+        return False
+    return normalized.endswith("added") or "status" in normalized
+
+
+def _render_change_highlight(change: RecentChange) -> str:
+    label = {
+        "decision_added": "New decision",
+        "decision_status_active": "Decision active",
+        "decision_status_superseded": "Decision superseded",
+        "action_item_added": "New action item",
+        "action_item_status_open": "Action item open",
+        "action_item_status_done": "Action item completed",
+        "action_item_status_blocked": "Action item blocked",
+        "action_item_status_cancelled": "Action item cancelled",
+        "open_question_added": "New open question",
+        "open_question_status_open": "Open question",
+        "open_question_status_resolved": "Question resolved",
+    }.get(change.kind)
+    text = _clean_text(change.text)
+    if not label or not text:
+        return ""
+    return f"{label}: {text}"
 
 
 def _source_ref(meeting_id: str, timestamp: str | None, evidence: str | None) -> SourceRef:
@@ -1331,9 +1481,11 @@ def _classify_topic_role(memory: TopicMemory) -> str:
 
 
 def _classify_memory_status(memory: TopicMemory) -> str:
-    if memory.open_questions:
+    if any(item.status == "open" for item in memory.open_questions):
         return "active"
-    if any(item.status.casefold() == "open" for item in memory.action_items):
+    if any(item.status.casefold() in {"open", "blocked"} for item in memory.action_items):
+        return "active"
+    if any(item.status == "active" for item in memory.decisions):
         return "active"
     if memory.decisions or memory.key_points or memory.supporting_meetings:
         return "tracked"

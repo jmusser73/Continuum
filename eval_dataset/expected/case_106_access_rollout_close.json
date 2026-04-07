@@ -1,0 +1,47 @@
+{
+  "summary": "Nina, Rob, and Tessa confirmed the August 12 scoped access rollout, completed audit logging validation, and assigned a final support note.",
+  "topics": [
+    {
+      "name": "Scoped access rollout",
+      "summary": "The team confirmed the scoped access rollout for August 12."
+    },
+    {
+      "name": "Rollout readiness",
+      "summary": "Audit logging validation was complete and only a support note remained."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Open scoped access to 20 internal users on August 12.",
+      "topic": "Scoped access rollout",
+      "status": "made",
+      "timestamp": "00:16",
+      "evidence": "Nina: \"We're set. We'll open scoped access to 20 internal users on August 12.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Finish audit logging validation.",
+      "owner": "Tessa",
+      "status": "done",
+      "due_date": "Friday",
+      "timestamp": "00:31",
+      "evidence": "Tessa: \"Audit logging validation is complete now.\"",
+      "resolution_note": "Validation completed after staging recovered."
+    },
+    {
+      "task": "Send the support rollout note.",
+      "owner": "Rob",
+      "status": "open",
+      "due_date": "today",
+      "timestamp": "00:44",
+      "evidence": "Rob: \"I'll send the support rollout note this afternoon.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Nina",
+    "Rob",
+    "Tessa"
+  ]
+}

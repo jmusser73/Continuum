@@ -1,0 +1,70 @@
+{
+  "summary": "Nina, Rob, and Tessa reviewed the scoped access rollout, moved the date to August 12, marked legal review complete, and noted that audit logging validation was blocked by a staging issue.",
+  "topics": [
+    {
+      "name": "Scoped access rollout",
+      "summary": "The team moved the scoped access rollout from August 5 to August 12."
+    },
+    {
+      "name": "Rollout readiness",
+      "summary": "Legal review was complete, but audit logging validation was blocked by a staging issue."
+    },
+    {
+      "name": "Legal approval",
+      "summary": "Legal approved the scoped access policy after wording changes."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Roll out scoped access to 20 internal users on August 5.",
+      "topic": "Scoped access rollout",
+      "status": "superseded",
+      "timestamp": "00:18",
+      "evidence": "Nina: \"The August 5 rollout date is no longer realistic.\"",
+      "resolution_note": "The team replaced the August 5 target with August 12."
+    },
+    {
+      "text": "Move the scoped access rollout to August 12.",
+      "topic": "Scoped access rollout",
+      "status": "made",
+      "timestamp": "00:24",
+      "evidence": "Nina: \"Let's move the scoped access rollout to August 12.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Send the draft scoped access policy to legal.",
+      "owner": "Rob",
+      "status": "done",
+      "due_date": "Tuesday",
+      "timestamp": "00:36",
+      "evidence": "Rob: \"Legal has the draft scoped access policy now.\"",
+      "resolution_note": "The draft was delivered to legal."
+    },
+    {
+      "task": "Finish audit logging validation.",
+      "owner": "Tessa",
+      "status": "blocked",
+      "due_date": "Friday",
+      "timestamp": "00:48",
+      "evidence": "Tessa: \"Audit logging validation is blocked until the staging mirror is back.\"",
+      "resolution_note": "The staging mirror outage blocked the validation work."
+    }
+  ],
+  "open_questions": [
+    {
+      "question": "Will legal approve the scoped access policy this week?",
+      "topic": "Legal approval",
+      "owner": null,
+      "status": "resolved",
+      "timestamp": "00:42",
+      "evidence": "Rob: \"Legal approved the scoped access policy after the wording changes.\"",
+      "resolution_note": "Legal approval was confirmed in this meeting."
+    }
+  ],
+  "participants": [
+    "Nina",
+    "Rob",
+    "Tessa"
+  ]
+}

@@ -23,6 +23,7 @@ class Decision(SchemaModel):
     status: str = "made"
     timestamp: str | None = None
     evidence: str | None = None
+    resolution_note: str | None = None
 
 
 class ActionItem(SchemaModel):
@@ -32,14 +33,17 @@ class ActionItem(SchemaModel):
     due_date: str | None = None
     timestamp: str | None = None
     evidence: str | None = None
+    resolution_note: str | None = None
 
 
 class OpenQuestion(SchemaModel):
     question: str
     topic: str | None = None
     owner: str | None = None
+    status: str = "open"
     timestamp: str | None = None
     evidence: str | None = None
+    resolution_note: str | None = None
 
 
 class Meeting(SchemaModel):

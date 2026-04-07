@@ -28,6 +28,7 @@ Each memory node contains:
 - `aliases`
 - `background`
 - `current_state`
+- `change_highlights`
 - `key_points`
 - `decisions`
 - `action_items`
@@ -46,6 +47,31 @@ This is enough to start answering:
 - what decisions have accumulated here?
 - what is still unresolved?
 - what work remains open?
+
+The memory items now carry lifecycle state as part of the graph:
+
+- decisions: `active | superseded`
+- action items: `open | done | blocked | cancelled`
+- open questions: `open | resolved`
+
+Each lifecycle-bearing item can also retain:
+
+- `resolved_in`
+- `superseded_by`
+- `resolution_note`
+
+Each memory node also carries a compact change layer:
+
+- `change_highlights`
+
+This is built from meaningful recent events only, such as:
+
+- new decisions
+- new action items
+- new open questions
+- decisions being superseded
+- action items being completed, blocked, or cancelled
+- open questions being resolved
 
 ## Source Grounding
 
@@ -78,6 +104,8 @@ The source fields are intentionally becoming source-agnostic:
 - decisions, action items, and open questions are attached to the best explicit topic when there is a clear topic anchor
 - synthetic topics are only created when there is no reliable explicit topic to attach to
 - source references and recent changes are appended
+- later meetings can update the lifecycle state of an existing decision, action item, or open question instead of only appending another copy
+- meaningful recent lifecycle transitions and additions are summarized into `change_highlights` so the memory layer can answer "what changed?" without reading the full timeline first
 - `background`, `key_points`, `timeline`, and `supporting_meetings` are retained to preserve richer recall context
 - `current_state` is synthesized from the latest topic-specific support plus current signals
 - supporting context is selected from topic-relevant fragments, not copied from the whole communication summary
@@ -87,13 +115,12 @@ The source fields are intentionally becoming source-agnostic:
 
 - graph inference is new and still heuristic
 - topic merging is still conservative and partly string-based
-- there is no decision reversal or supersession model yet
 - there is no persistent database yet
-- memory status fields are still minimal
+- current-state phrasing is still weaker than full context retention on simpler context-only memories
+- change detection is still shallow: `change_highlights` summarize the latest meaningful changes, but there is not yet a richer cross-window diff layer like "what changed this week versus last week?"
 - the supporting context is richer, but still more compressed than the original extracted communications
-- current-state coverage is weaker than full context coverage on context-only topics, so summary phrasing still needs future tuning
 
-These are acceptable for the first synthesis layer because the goal is to prove the memory update loop before adding heavier infrastructure.
+These are acceptable for the current synthesis layer because the system now supports topic continuity, graph structure, and lifecycle state, but still needs change detection and broader source ingestion before it can serve as the final communication memory layer.
 
 ## Evaluation
 
@@ -112,6 +139,8 @@ The evaluator scores:
 - supporting meeting accumulation for recurring topics
 - source-backed support presence for durable claims
 - decision/action-item/open-question assignment quality
+- decision/action-item/open-question lifecycle correctness when the rubric specifies statuses
+- change-highlight keyword coverage where the rubric specifies expected change signals
 - cross-topic duplication
 
 Run it with:

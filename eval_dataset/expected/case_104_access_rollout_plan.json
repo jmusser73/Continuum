@@ -1,0 +1,59 @@
+{
+  "summary": "Nina, Rob, and Tessa planned a scoped access rollout for August 5, assigned legal and logging follow-ups, and left legal approval unresolved.",
+  "topics": [
+    {
+      "name": "Scoped access rollout",
+      "summary": "The team aligned on a scoped rollout for 20 internal users on August 5."
+    },
+    {
+      "name": "Rollout readiness",
+      "summary": "They assigned legal and audit logging work needed before the rollout."
+    },
+    {
+      "name": "Legal approval",
+      "summary": "Legal approval of the scoped access policy was still unresolved."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Roll out scoped access to 20 internal users on August 5.",
+      "topic": "Scoped access rollout",
+      "status": "made",
+      "timestamp": "00:22",
+      "evidence": "Nina: \"Let's roll out scoped access to 20 internal users on August 5.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Send the draft scoped access policy to legal.",
+      "owner": "Rob",
+      "status": "open",
+      "due_date": "Tuesday",
+      "timestamp": "00:39",
+      "evidence": "Rob: \"I'll send the draft scoped access policy to legal by Tuesday.\""
+    },
+    {
+      "task": "Finish audit logging validation.",
+      "owner": "Tessa",
+      "status": "open",
+      "due_date": "Friday",
+      "timestamp": "00:51",
+      "evidence": "Tessa: \"I'll finish audit logging validation by Friday.\""
+    }
+  ],
+  "open_questions": [
+    {
+      "question": "Will legal approve the scoped access policy this week?",
+      "topic": "Legal approval",
+      "owner": null,
+      "status": "open",
+      "timestamp": "01:04",
+      "evidence": "Nina: \"One unresolved question is whether legal will approve the scoped access policy this week.\""
+    }
+  ],
+  "participants": [
+    "Nina",
+    "Rob",
+    "Tessa"
+  ]
+}
