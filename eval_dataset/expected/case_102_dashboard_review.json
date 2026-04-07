@@ -1,0 +1,42 @@
+{
+  "summary": "Maya, Leo, and Priya reviewed dashboard alpha progress, moved the pilot launch to June 10, assigned checklist follow-up work, and confirmed that the security review would finish this week.",
+  "topics": [
+    {
+      "name": "Dashboard rollout",
+      "summary": "After reviewing alpha progress, the team moved the pilot launch to June 10."
+    },
+    {
+      "name": "Rollout readiness",
+      "summary": "They reviewed the launch checklist and remaining rollout preparation work."
+    },
+    {
+      "name": "Security review",
+      "summary": "Security review was now on track to finish this week."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Move the dashboard pilot launch to June 10.",
+      "topic": "Dashboard rollout",
+      "status": "made",
+      "timestamp": "00:24",
+      "evidence": "Maya: \"Let's move the pilot launch to June 10.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Update the launch checklist for the June 10 pilot.",
+      "owner": "Leo",
+      "status": "open",
+      "due_date": "Thursday",
+      "timestamp": "00:42",
+      "evidence": "Leo: \"I'll update the launch checklist for the June 10 pilot by Thursday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Maya",
+    "Leo",
+    "Priya"
+  ]
+}

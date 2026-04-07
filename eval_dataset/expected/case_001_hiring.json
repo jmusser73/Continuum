@@ -1,0 +1,41 @@
+{
+  "summary": "Dwight Erskine and Jeff Musser discussed Jeff's background, HealthMine's restructuring, AI adoption, and the role expectations before deciding to move Jeff forward in the hiring process.",
+  "topics": [
+    {
+      "name": "Jeff background and motivation",
+      "summary": "Jeff described his work history, current role at Kino, and reasons for exploring a move."
+    },
+    {
+      "name": "HealthMine restructuring",
+      "summary": "Dwight outlined the company's operational reset and self-service SaaS transition."
+    },
+    {
+      "name": "AI adoption and role expectations",
+      "summary": "They discussed AI usage, engineering resistance, and the expectation that Jeff would drive efficiency and change."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Move Jeff forward in the hiring process.",
+      "topic": "Hiring next steps",
+      "status": "made",
+      "timestamp": "01:07:00",
+      "evidence": "Dwight Erskine: \"Let's move forward. I'll have Ryan follow up.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Have Ryan follow up with Jeff.",
+      "owner": null,
+      "status": "open",
+      "due_date": null,
+      "timestamp": "01:07:00",
+      "evidence": "Dwight Erskine: \"Let's move forward. I'll have Ryan follow up.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Dwight Erskine",
+    "Jeff Musser"
+  ]
+}

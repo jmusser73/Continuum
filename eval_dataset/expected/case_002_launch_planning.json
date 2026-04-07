@@ -1,0 +1,58 @@
+{
+  "summary": "Maya, Leo, and Priya aligned on moving the beta launch to May 20, assigned follow-up work for rollout readiness and vendor confirmation, and left legal approval of the revised SLA unresolved.",
+  "topics": [
+    {
+      "name": "Beta launch timeline",
+      "summary": "The team decided to move beta from May 12 to May 20."
+    },
+    {
+      "name": "Rollout readiness",
+      "summary": "They discussed checklist updates, vendor timing, and launch preparation."
+    },
+    {
+      "name": "Revised SLA approval",
+      "summary": "Legal approval of the revised SLA remained unresolved."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Move the beta launch to May 20.",
+      "topic": "Beta launch timeline",
+      "status": "made",
+      "timestamp": "00:35",
+      "evidence": "Maya: \"Agreed. Let's move the beta launch to May 20.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Update the rollout checklist.",
+      "owner": "Leo",
+      "status": "open",
+      "due_date": "Friday",
+      "timestamp": "00:50",
+      "evidence": "Leo: \"I'll update the rollout checklist by Friday.\""
+    },
+    {
+      "task": "Confirm the vendor quote.",
+      "owner": "Priya",
+      "status": "open",
+      "due_date": "Tuesday",
+      "timestamp": "01:02",
+      "evidence": "Priya: \"I'll confirm the vendor quote by Tuesday.\""
+    }
+  ],
+  "open_questions": [
+    {
+      "question": "Will legal approve the revised SLA before launch?",
+      "topic": "Revised SLA approval",
+      "owner": null,
+      "timestamp": "01:15",
+      "evidence": "Maya: \"One open question: will legal approve the revised SLA before launch?\""
+    }
+  ],
+  "participants": [
+    "Maya",
+    "Leo",
+    "Priya"
+  ]
+}

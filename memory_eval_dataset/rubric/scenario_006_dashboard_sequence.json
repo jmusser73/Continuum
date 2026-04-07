@@ -1,0 +1,99 @@
+{
+  "topics": [
+    {
+      "topic": "Dashboard rollout",
+      "aliases": [],
+      "required_context_keywords": ["june 3", "june 10", "pilot customers"],
+      "required_state_keywords": ["pilot", "june 10"],
+      "required_source_meetings": [
+        "case_101_dashboard_planning",
+        "case_102_dashboard_review",
+        "case_103_dashboard_launch"
+      ],
+      "min_supporting_meetings": 3,
+      "expected_decisions": [
+        {
+          "text": "Set the internal analytics dashboard alpha target for June 3.",
+          "aliases": [],
+          "timestamp": "00:18"
+        },
+        {
+          "text": "Move the dashboard pilot launch to June 10.",
+          "aliases": [],
+          "timestamp": "00:24"
+        },
+        {
+          "text": "Open the analytics dashboard to 10 pilot customers on June 10.",
+          "aliases": [],
+          "timestamp": "00:14"
+        }
+      ],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Rollout readiness",
+      "aliases": [],
+      "required_context_keywords": ["rollout brief", "instrumentation", "checklist", "complete"],
+      "required_state_keywords": ["complete", "checklist"],
+      "required_source_meetings": [
+        "case_101_dashboard_planning",
+        "case_102_dashboard_review",
+        "case_103_dashboard_launch"
+      ],
+      "min_supporting_meetings": 3,
+      "expected_decisions": [],
+      "expected_action_items": [
+        {
+          "task": "Draft the rollout brief.",
+          "aliases": [],
+          "timestamp": "00:31"
+        },
+        {
+          "task": "Finish the event instrumentation pass.",
+          "aliases": [],
+          "timestamp": "00:37"
+        },
+        {
+          "task": "Update the launch checklist for the June 10 pilot.",
+          "aliases": [],
+          "timestamp": "00:42"
+        }
+      ],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Security review",
+      "aliases": [],
+      "required_context_keywords": ["security review", "timing", "this week"],
+      "required_state_keywords": ["security", "week"],
+      "required_source_meetings": [
+        "case_101_dashboard_planning",
+        "case_102_dashboard_review"
+      ],
+      "min_supporting_meetings": 2,
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Post-launch monitoring",
+      "aliases": [],
+      "required_context_keywords": ["latency", "customer issues", "pilot"],
+      "required_state_keywords": ["latency", "pilot"],
+      "required_source_meetings": [
+        "case_103_dashboard_launch"
+      ],
+      "min_supporting_meetings": 1,
+      "expected_decisions": [],
+      "expected_action_items": [
+        {
+          "task": "Monitor latency during the pilot launch.",
+          "aliases": [],
+          "timestamp": "00:29"
+        }
+      ],
+      "expected_open_questions": []
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "summary": {
+    "required_keywords": [
+      "healthmine",
+      "restructuring",
+      "ai",
+      "hiring"
+    ]
+  },
+  "topics": [
+    {
+      "id": "background",
+      "acceptable_names": [
+        "Jeff background and motivation",
+        "Jeff's professional background and motivation",
+        "Background and current role",
+        "Jeff's role at Kino"
+      ],
+      "required_keywords": [
+        "jeff",
+        "kino"
+      ]
+    },
+    {
+      "id": "restructuring",
+      "acceptable_names": [
+        "HealthMine restructuring",
+        "HealthMine overview",
+        "HealthMine restructuring and operational focus"
+      ],
+      "required_keywords": [
+        "healthmine",
+        "restructuring"
+      ]
+    },
+    {
+      "id": "ai_and_expectations",
+      "acceptable_names": [
+        "AI adoption and role expectations",
+        "AI tools implementation",
+        "Expectations for the role",
+        "AI adoption and impact on engineering"
+      ],
+      "required_keywords": [
+        "ai",
+        "efficiency"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "move_forward",
+      "acceptable_texts": [
+        "Move Jeff forward in the hiring process.",
+        "Proceed with Jeff in the hiring process.",
+        "Move forward with Jeff Musser for the role at HealthMine."
+      ],
+      "match_terms": [
+        "move",
+        "forward",
+        "jeff"
+      ],
+      "timestamp": "01:07:00",
+      "evidence_substrings": [
+        "Let's move forward"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "id": "ryan_follow_up",
+      "acceptable_texts": [
+        "Have Ryan follow up with Jeff.",
+        "Ryan should follow up with Jeff.",
+        "Have Ryan follow up"
+      ],
+      "match_terms": [
+        "ryan",
+        "follow up"
+      ],
+      "owner": null,
+      "timestamp": "01:07:00",
+      "evidence_substrings": [
+        "Ryan follow up"
+      ]
+    }
+  ],
+  "open_questions": []
+}

@@ -1,0 +1,118 @@
+{
+  "summary": {
+    "required_keywords": [
+      "beta",
+      "may 20",
+      "vendor",
+      "sla"
+    ]
+  },
+  "topics": [
+    {
+      "id": "launch_timeline",
+      "acceptable_names": [
+        "Beta launch timeline",
+        "Launch timeline",
+        "Release schedule"
+      ],
+      "required_keywords": [
+        "beta",
+        "may 20"
+      ]
+    },
+    {
+      "id": "rollout_readiness",
+      "acceptable_names": [
+        "Rollout readiness",
+        "Launch preparation",
+        "Vendor and rollout readiness"
+      ],
+      "required_keywords": [
+        "checklist",
+        "vendor"
+      ]
+    },
+    {
+      "id": "sla_approval",
+      "acceptable_names": [
+        "Revised SLA approval",
+        "Legal approval",
+        "SLA approval"
+      ],
+      "required_keywords": [
+        "sla",
+        "legal"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "move_beta",
+      "acceptable_texts": [
+        "Move the beta launch to May 20.",
+        "Move beta to May 20.",
+        "The beta launch date is May 20."
+      ],
+      "match_terms": [
+        "beta",
+        "may 20"
+      ],
+      "timestamp": "00:35",
+      "evidence_substrings": [
+        "move the beta launch to May 20"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "id": "leo_checklist",
+      "acceptable_texts": [
+        "Update the rollout checklist.",
+        "Leo updates the rollout checklist."
+      ],
+      "match_terms": [
+        "rollout",
+        "checklist"
+      ],
+      "owner": "Leo",
+      "timestamp": "00:50",
+      "evidence_substrings": [
+        "update the rollout checklist"
+      ]
+    },
+    {
+      "id": "priya_vendor",
+      "acceptable_texts": [
+        "Confirm the vendor quote.",
+        "Priya confirms the vendor quote."
+      ],
+      "match_terms": [
+        "vendor",
+        "quote"
+      ],
+      "owner": "Priya",
+      "timestamp": "01:02",
+      "evidence_substrings": [
+        "confirm the vendor quote"
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "legal_sla",
+      "acceptable_texts": [
+        "Will legal approve the revised SLA before launch?",
+        "Whether legal will approve the revised SLA before launch."
+      ],
+      "match_terms": [
+        "legal",
+        "sla"
+      ],
+      "owner": null,
+      "timestamp": "01:15",
+      "evidence_substrings": [
+        "legal approve the revised SLA"
+      ]
+    }
+  ]
+}

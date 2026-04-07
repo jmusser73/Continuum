@@ -1,0 +1,50 @@
+{
+  "summary": "Sam, Nora, and Eli reviewed an outage, decided to keep the legacy API read-only until migration completes, and assigned follow-up work for customer communication and deployment safety checks.",
+  "topics": [
+    {
+      "name": "Outage cause",
+      "summary": "The cache cluster failover behavior caused the outage."
+    },
+    {
+      "name": "Legacy API policy",
+      "summary": "The team chose a safer temporary operating mode until migration finishes."
+    },
+    {
+      "name": "Follow-up mitigation tasks",
+      "summary": "They assigned customer communication and deploy checklist updates."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Keep the legacy API read-only until migration completes.",
+      "topic": "Legacy API policy",
+      "status": "made",
+      "timestamp": "00:52",
+      "evidence": "Sam: \"Agreed. We'll keep the legacy API read-only until migration completes.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Publish a customer migration notice.",
+      "owner": "Nora",
+      "status": "open",
+      "due_date": "this afternoon",
+      "timestamp": "01:10",
+      "evidence": "Nora: \"I'll publish a customer migration notice this afternoon.\""
+    },
+    {
+      "task": "Add the API flag check to tomorrow's deploy checklist.",
+      "owner": "Eli",
+      "status": "open",
+      "due_date": "tomorrow",
+      "timestamp": "01:26",
+      "evidence": "Eli: \"I'll add the API flag check to tomorrow's deploy checklist.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Sam",
+    "Nora",
+    "Eli"
+  ]
+}

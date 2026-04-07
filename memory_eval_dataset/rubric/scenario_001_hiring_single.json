@@ -1,0 +1,52 @@
+{
+  "topics": [
+    {
+      "topic": "Jeff background and motivation",
+      "aliases": [],
+      "required_context_keywords": ["jeff", "kino", "move"],
+      "required_state_keywords": ["jeff", "kino"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "HealthMine restructuring",
+      "aliases": [],
+      "required_context_keywords": ["healthmine", "operational", "saas"],
+      "required_state_keywords": ["operational", "saas"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "AI adoption and role expectations",
+      "aliases": [],
+      "required_context_keywords": ["ai", "engineering", "efficiency"],
+      "required_state_keywords": ["ai", "efficiency"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Hiring next steps",
+      "aliases": ["HealthMine next steps"],
+      "required_context_keywords": ["healthmine", "employment", "move"],
+      "required_state_keywords": ["decision", "recorded"],
+      "expected_decisions": [
+        {
+          "text": "Move Jeff forward in the hiring process.",
+          "aliases": ["Move forward with Jeff Musser for the role at HealthMine."],
+          "timestamp": "01:07:00"
+        }
+      ],
+      "expected_action_items": [
+        {
+          "task": "Have Ryan follow up with Jeff.",
+          "aliases": ["Have Ryan follow up"],
+          "timestamp": "01:07:00"
+        }
+      ],
+      "expected_open_questions": []
+    }
+  ]
+}

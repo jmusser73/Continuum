@@ -1,0 +1,44 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:01",
+      "speaker": "Maya",
+      "message": "We need to decide whether beta stays on May 12."
+    },
+    {
+      "timestamp": "00:12",
+      "speaker": "Leo",
+      "message": "The vendor integration slipped by two days."
+    },
+    {
+      "timestamp": "00:22",
+      "speaker": "Priya",
+      "message": "I recommend moving beta to May 20 so support training lands first."
+    },
+    {
+      "timestamp": "00:35",
+      "speaker": "Maya",
+      "message": "Agreed. Let's move the beta launch to May 20."
+    },
+    {
+      "timestamp": "00:50",
+      "speaker": "Leo",
+      "message": "I'll update the rollout checklist by Friday."
+    },
+    {
+      "timestamp": "01:02",
+      "speaker": "Priya",
+      "message": "I'll confirm the vendor quote by Tuesday."
+    },
+    {
+      "timestamp": "01:15",
+      "speaker": "Maya",
+      "message": "One open question: will legal approve the revised SLA before launch?"
+    },
+    {
+      "timestamp": "01:28",
+      "speaker": "Priya",
+      "message": "Not yet. We should treat that as unresolved."
+    }
+  ]
+}

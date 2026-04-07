@@ -1,0 +1,34 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:02",
+      "speaker": "Ana",
+      "message": "I'd like us to brainstorm ideas for an onboarding assistant for new customers."
+    },
+    {
+      "timestamp": "00:14",
+      "speaker": "Ben",
+      "message": "One idea is a checklist that adapts by role and company size."
+    },
+    {
+      "timestamp": "00:24",
+      "speaker": "Chloe",
+      "message": "Another idea is a concierge mode that drafts setup steps automatically."
+    },
+    {
+      "timestamp": "00:36",
+      "speaker": "Ana",
+      "message": "We should also think about what customer data the assistant would need."
+    },
+    {
+      "timestamp": "00:49",
+      "speaker": "Ben",
+      "message": "I am not ready to choose a direction yet. I just want a broad option set."
+    },
+    {
+      "timestamp": "01:03",
+      "speaker": "Chloe",
+      "message": "Same here. This feels like early exploration rather than a decision meeting."
+    }
+  ]
+}

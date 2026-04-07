@@ -1,0 +1,164 @@
+{
+  "topics": [
+    {
+      "topic": "Jeff background and motivation",
+      "aliases": [],
+      "required_context_keywords": ["jeff", "kino", "move"],
+      "required_state_keywords": ["jeff", "kino"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "HealthMine restructuring",
+      "aliases": [],
+      "required_context_keywords": ["healthmine", "operational", "saas"],
+      "required_state_keywords": ["operational", "saas"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "AI adoption and role expectations",
+      "aliases": [],
+      "required_context_keywords": ["ai", "engineering", "efficiency"],
+      "required_state_keywords": ["ai", "efficiency"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Hiring next steps",
+      "aliases": ["HealthMine next steps"],
+      "required_context_keywords": ["healthmine", "employment", "move"],
+      "required_state_keywords": ["decision", "recorded"],
+      "expected_decisions": [
+        {
+          "text": "Move Jeff forward in the hiring process.",
+          "aliases": ["Move forward with Jeff Musser for the role at HealthMine."],
+          "timestamp": "01:07:00"
+        }
+      ],
+      "expected_action_items": [
+        {
+          "task": "Have Ryan follow up with Jeff.",
+          "aliases": ["Have Ryan follow up"],
+          "timestamp": "01:07:00"
+        }
+      ],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Beta launch timeline",
+      "aliases": [],
+      "required_context_keywords": ["beta", "launch", "may 20"],
+      "required_state_keywords": ["beta", "may 20"],
+      "expected_decisions": [
+        {
+          "text": "Move the beta launch to May 20.",
+          "aliases": [],
+          "timestamp": "00:35"
+        }
+      ],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Rollout readiness",
+      "aliases": [],
+      "required_context_keywords": ["rollout", "vendor", "checklist"],
+      "required_state_keywords": ["rollout", "checklist"],
+      "expected_decisions": [],
+      "expected_action_items": [
+        {
+          "task": "Update the rollout checklist.",
+          "aliases": [],
+          "timestamp": "00:50"
+        },
+        {
+          "task": "Confirm the vendor quote.",
+          "aliases": [],
+          "timestamp": "01:02"
+        }
+      ],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Revised SLA approval",
+      "aliases": [],
+      "required_context_keywords": ["legal", "sla", "launch"],
+      "required_state_keywords": ["unresolved", "question"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": [
+        {
+          "question": "Will legal approve the revised SLA before launch?",
+          "aliases": [],
+          "timestamp": "01:15"
+        }
+      ]
+    },
+    {
+      "topic": "Outage cause",
+      "aliases": [],
+      "required_context_keywords": ["cache", "cluster", "failover"],
+      "required_state_keywords": ["cache", "failover"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Legacy API policy",
+      "aliases": [],
+      "required_context_keywords": ["legacy api", "read only", "migration"],
+      "required_state_keywords": ["decision", "recorded"],
+      "expected_decisions": [
+        {
+          "text": "Keep the legacy API read-only until migration completes.",
+          "aliases": [],
+          "timestamp": "00:52"
+        }
+      ],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Follow-up mitigation tasks",
+      "aliases": [],
+      "required_context_keywords": ["customer", "deploy", "checklist"],
+      "required_state_keywords": ["open", "action"],
+      "expected_decisions": [],
+      "expected_action_items": [
+        {
+          "task": "Publish a customer migration notice.",
+          "aliases": [],
+          "timestamp": "01:10"
+        },
+        {
+          "task": "Add the API flag check to tomorrow's deploy checklist.",
+          "aliases": [],
+          "timestamp": "01:26"
+        }
+      ],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Onboarding assistant concepts",
+      "aliases": [],
+      "required_context_keywords": ["onboarding", "assistant", "customers"],
+      "required_state_keywords": ["onboarding", "assistant"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Personalization inputs",
+      "aliases": [],
+      "required_context_keywords": ["customer", "data", "tailor"],
+      "required_state_keywords": ["customer", "data"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    }
+  ]
+}

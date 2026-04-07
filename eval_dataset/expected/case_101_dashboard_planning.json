@@ -1,0 +1,50 @@
+{
+  "summary": "Maya, Leo, and Priya planned the analytics dashboard rollout, set an internal alpha target for June 3, assigned work on the rollout brief and event instrumentation, and discussed the pending security review.",
+  "topics": [
+    {
+      "name": "Dashboard rollout",
+      "summary": "The team aligned on an internal alpha target for June 3 and the initial rollout scope."
+    },
+    {
+      "name": "Rollout readiness",
+      "summary": "They discussed the rollout brief and event instrumentation needed before release."
+    },
+    {
+      "name": "Security review",
+      "summary": "The timing of the security review was still a major consideration for customer rollout."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Set the internal analytics dashboard alpha target for June 3.",
+      "topic": "Dashboard rollout",
+      "status": "made",
+      "timestamp": "00:18",
+      "evidence": "Maya: \"Let's set the internal alpha target for June 3.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Draft the rollout brief.",
+      "owner": "Leo",
+      "status": "open",
+      "due_date": "Wednesday",
+      "timestamp": "00:31",
+      "evidence": "Leo: \"I'll draft the rollout brief by Wednesday.\""
+    },
+    {
+      "task": "Finish the event instrumentation pass.",
+      "owner": "Priya",
+      "status": "open",
+      "due_date": "Friday",
+      "timestamp": "00:37",
+      "evidence": "Priya: \"I'll finish the event instrumentation pass by Friday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Maya",
+    "Leo",
+    "Priya"
+  ]
+}

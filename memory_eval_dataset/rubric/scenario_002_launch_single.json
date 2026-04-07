@@ -1,0 +1,54 @@
+{
+  "topics": [
+    {
+      "topic": "Beta launch timeline",
+      "aliases": [],
+      "required_context_keywords": ["beta", "launch", "may 20"],
+      "required_state_keywords": ["beta", "may 20"],
+      "expected_decisions": [
+        {
+          "text": "Move the beta launch to May 20.",
+          "aliases": [],
+          "timestamp": "00:35"
+        }
+      ],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Rollout readiness",
+      "aliases": [],
+      "required_context_keywords": ["rollout", "vendor", "checklist"],
+      "required_state_keywords": ["rollout", "checklist"],
+      "expected_decisions": [],
+      "expected_action_items": [
+        {
+          "task": "Update the rollout checklist.",
+          "aliases": [],
+          "timestamp": "00:50"
+        },
+        {
+          "task": "Confirm the vendor quote.",
+          "aliases": [],
+          "timestamp": "01:02"
+        }
+      ],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Revised SLA approval",
+      "aliases": [],
+      "required_context_keywords": ["legal", "sla", "launch"],
+      "required_state_keywords": ["unresolved", "question"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": [
+        {
+          "question": "Will legal approve the revised SLA before launch?",
+          "aliases": [],
+          "timestamp": "01:15"
+        }
+      ]
+    }
+  ]
+}

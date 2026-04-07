@@ -1,0 +1,101 @@
+{
+  "summary": {
+    "required_keywords": [
+      "outage",
+      "legacy api",
+      "read-only",
+      "migration"
+    ]
+  },
+  "topics": [
+    {
+      "id": "outage_cause",
+      "acceptable_names": [
+        "Outage cause",
+        "Incident root cause",
+        "Cache cluster failure"
+      ],
+      "required_keywords": [
+        "outage",
+        "cache"
+      ]
+    },
+    {
+      "id": "legacy_api_policy",
+      "acceptable_names": [
+        "Legacy API policy",
+        "Temporary API policy",
+        "Legacy API handling"
+      ],
+      "required_keywords": [
+        "legacy api",
+        "read only"
+      ]
+    },
+    {
+      "id": "mitigation_tasks",
+      "acceptable_names": [
+        "Follow-up mitigation tasks",
+        "Mitigation tasks",
+        "Follow-up actions"
+      ],
+      "required_keywords": [
+        "customer",
+        "checklist"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "legacy_api_read_only",
+      "acceptable_texts": [
+        "Keep the legacy API read-only until migration completes.",
+        "Leave the legacy API read-only until migration completes."
+      ],
+      "match_terms": [
+        "legacy api",
+        "read only",
+        "migration"
+      ],
+      "timestamp": "00:52",
+      "evidence_substrings": [
+        "keep the legacy API read-only"
+      ]
+    }
+  ],
+  "action_items": [
+    {
+      "id": "customer_notice",
+      "acceptable_texts": [
+        "Publish a customer migration notice.",
+        "Send the customer migration notice."
+      ],
+      "match_terms": [
+        "customer",
+        "migration notice"
+      ],
+      "owner": "Nora",
+      "timestamp": "01:10",
+      "evidence_substrings": [
+        "publish a customer migration notice"
+      ]
+    },
+    {
+      "id": "deploy_checklist",
+      "acceptable_texts": [
+        "Add the API flag check to tomorrow's deploy checklist.",
+        "Add the API flag check to the deploy checklist."
+      ],
+      "match_terms": [
+        "api flag check",
+        "deploy checklist"
+      ],
+      "owner": "Eli",
+      "timestamp": "01:26",
+      "evidence_substrings": [
+        "add the API flag check"
+      ]
+    }
+  ],
+  "open_questions": []
+}

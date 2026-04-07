@@ -1,0 +1,22 @@
+{
+  "topics": [
+    {
+      "topic": "Onboarding assistant concepts",
+      "aliases": [],
+      "required_context_keywords": ["onboarding", "assistant", "customers"],
+      "required_state_keywords": ["onboarding", "assistant"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Personalization inputs",
+      "aliases": [],
+      "required_context_keywords": ["customer", "data", "tailor"],
+      "required_state_keywords": ["customer", "data"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    }
+  ]
+}

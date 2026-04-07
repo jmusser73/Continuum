@@ -1,0 +1,39 @@
+{
+  "summary": {
+    "required_keywords": [
+      "onboarding",
+      "assistant",
+      "customer data",
+      "did not make decisions"
+    ]
+  },
+  "topics": [
+    {
+      "id": "assistant_ideas",
+      "acceptable_names": [
+        "Onboarding assistant concepts",
+        "Onboarding assistant ideas",
+        "Product concepts"
+      ],
+      "required_keywords": [
+        "onboarding",
+        "assistant"
+      ]
+    },
+    {
+      "id": "personalization_data",
+      "acceptable_names": [
+        "Personalization inputs",
+        "Customer data needs",
+        "Data requirements"
+      ],
+      "required_keywords": [
+        "customer data",
+        "tailor"
+      ]
+    }
+  ],
+  "decisions": [],
+  "action_items": [],
+  "open_questions": []
+}

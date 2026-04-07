@@ -1,0 +1,21 @@
+{
+  "summary": "Ana, Ben, and Chloe brainstormed possible onboarding assistant concepts, including adaptive checklists, concierge-style setup guidance, and the customer data required to support personalization. They did not make decisions or assign follow-up work.",
+  "topics": [
+    {
+      "name": "Onboarding assistant concepts",
+      "summary": "The group explored potential product directions for helping new customers get started."
+    },
+    {
+      "name": "Personalization inputs",
+      "summary": "They discussed what customer data would be needed to tailor the experience."
+    }
+  ],
+  "decisions": [],
+  "action_items": [],
+  "open_questions": [],
+  "participants": [
+    "Ana",
+    "Ben",
+    "Chloe"
+  ]
+}

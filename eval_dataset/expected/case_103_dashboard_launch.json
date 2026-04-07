@@ -1,0 +1,42 @@
+{
+  "summary": "Maya, Leo, and Priya approved opening the analytics dashboard to 10 pilot customers on June 10, noted that the rollout brief and checklist were complete, and assigned post-launch latency monitoring.",
+  "topics": [
+    {
+      "name": "Dashboard rollout",
+      "summary": "The team approved opening the dashboard to 10 pilot customers on June 10."
+    },
+    {
+      "name": "Rollout readiness",
+      "summary": "The rollout brief and checklist were complete, shifting focus away from launch preparation."
+    },
+    {
+      "name": "Post-launch monitoring",
+      "summary": "They defined the monitoring focus for latency and customer issues during the pilot."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Open the analytics dashboard to 10 pilot customers on June 10.",
+      "topic": "Dashboard rollout",
+      "status": "made",
+      "timestamp": "00:14",
+      "evidence": "Maya: \"We're aligned. We'll open the analytics dashboard to 10 pilot customers on June 10.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Monitor latency during the pilot launch.",
+      "owner": "Priya",
+      "status": "open",
+      "due_date": "launch day",
+      "timestamp": "00:29",
+      "evidence": "Priya: \"I'll monitor latency during the pilot launch.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Maya",
+    "Leo",
+    "Priya"
+  ]
+}

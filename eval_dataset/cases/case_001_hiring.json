@@ -1,0 +1,74 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:03",
+      "speaker": "Dwight Erskine",
+      "message": "Hey, Jeff."
+    },
+    {
+      "timestamp": "02:10",
+      "speaker": "Dwight Erskine",
+      "message": "Jeff, how do you know Ryan?"
+    },
+    {
+      "timestamp": "02:10",
+      "speaker": "Jeff Musser",
+      "message": "I've worked with Ryan throughout my career. He hired me for my first job, later hired me again as Director of Engineering, and has been a mentor and friend."
+    },
+    {
+      "timestamp": "03:45",
+      "speaker": "Dwight Erskine",
+      "message": "Where are you now?"
+    },
+    {
+      "timestamp": "03:45",
+      "speaker": "Jeff Musser",
+      "message": "I'm at Kino, a film tech startup. We've pivoted multiple times and currently focus on secure screeners and OTT streaming."
+    },
+    {
+      "timestamp": "07:44",
+      "speaker": "Jeff Musser",
+      "message": "I reached out. I'm ready to move on due to startup instability and family considerations."
+    },
+    {
+      "timestamp": "12:07",
+      "speaker": "Dwight Erskine",
+      "message": "Let me give you a rundown of HealthMine and what I'm looking for."
+    },
+    {
+      "timestamp": "13:03",
+      "speaker": "Dwight Erskine",
+      "message": "The company lacked operational discipline, KPI focus, and accountability. We're restructuring and improving efficiency."
+    },
+    {
+      "timestamp": "16:39",
+      "speaker": "Dwight Erskine",
+      "message": "We launched Project Spark to move workflows to a self-service SaaS model instead of manual processes."
+    },
+    {
+      "timestamp": "21:06",
+      "speaker": "Dwight Erskine",
+      "message": "We are heavily adopting AI tools like Claude and want teams to leverage them to improve productivity."
+    },
+    {
+      "timestamp": "35:14",
+      "speaker": "Jeff Musser",
+      "message": "Engineers resist AI due to pride, bad experiences, and fear of replacement. I approach it by teaching structured prompting and showing practical gains."
+    },
+    {
+      "timestamp": "58:22",
+      "speaker": "Jeff Musser",
+      "message": "I'm trying to understand the expectations for this role and what success looks like."
+    },
+    {
+      "timestamp": "58:22",
+      "speaker": "Dwight Erskine",
+      "message": "You're an agent of change. Drive efficiency, challenge assumptions, and improve processes."
+    },
+    {
+      "timestamp": "01:07:00",
+      "speaker": "Dwight Erskine",
+      "message": "Let's move forward. I'll have Ryan follow up."
+    }
+  ]
+}

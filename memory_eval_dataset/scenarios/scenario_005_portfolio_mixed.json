@@ -1,0 +1,8 @@
+{
+  "meetings": [
+    "case_001_hiring.json",
+    "case_002_launch_planning.json",
+    "case_003_incident_review.json",
+    "case_004_brainstorm.json"
+  ]
+}

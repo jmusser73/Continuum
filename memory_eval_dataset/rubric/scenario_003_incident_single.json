@@ -1,0 +1,48 @@
+{
+  "topics": [
+    {
+      "topic": "Outage cause",
+      "aliases": [],
+      "required_context_keywords": ["cache", "cluster", "failover"],
+      "required_state_keywords": ["cache", "failover"],
+      "expected_decisions": [],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Legacy API policy",
+      "aliases": [],
+      "required_context_keywords": ["legacy api", "read only", "migration"],
+      "required_state_keywords": ["decision", "recorded"],
+      "expected_decisions": [
+        {
+          "text": "Keep the legacy API read-only until migration completes.",
+          "aliases": [],
+          "timestamp": "00:52"
+        }
+      ],
+      "expected_action_items": [],
+      "expected_open_questions": []
+    },
+    {
+      "topic": "Follow-up mitigation tasks",
+      "aliases": [],
+      "required_context_keywords": ["customer", "deploy", "checklist"],
+      "required_state_keywords": ["open", "action"],
+      "expected_decisions": [],
+      "expected_action_items": [
+        {
+          "task": "Publish a customer migration notice.",
+          "aliases": [],
+          "timestamp": "01:10"
+        },
+        {
+          "task": "Add the API flag check to tomorrow's deploy checklist.",
+          "aliases": [],
+          "timestamp": "01:26"
+        }
+      ],
+      "expected_open_questions": []
+    }
+  ]
+}
