@@ -1,0 +1,80 @@
+{
+  "cases": [
+    {
+      "name": "access_rollout_changes",
+      "meetings": [
+        "case_104_access_rollout_plan.json",
+        "case_105_access_rollout_review.json",
+        "case_106_access_rollout_close.json"
+      ],
+      "question": "What changed with scoped access rollout?",
+      "expected_intent": "changes",
+      "expected_topics": ["Scoped access rollout"],
+      "required_keywords": ["august 12", "new decision"],
+      "required_source_meetings": ["case_106_access_rollout_close"]
+    },
+    {
+      "name": "rollout_readiness_open_work",
+      "meetings": [
+        "case_104_access_rollout_plan.json",
+        "case_105_access_rollout_review.json",
+        "case_106_access_rollout_close.json"
+      ],
+      "question": "What is still open for rollout readiness?",
+      "expected_intent": "action_items",
+      "expected_topics": ["Rollout readiness"],
+      "required_keywords": ["support rollout note", "open"],
+      "required_source_meetings": ["case_106_access_rollout_close"]
+    },
+    {
+      "name": "legal_approval_status",
+      "meetings": [
+        "case_104_access_rollout_plan.json",
+        "case_105_access_rollout_review.json",
+        "case_106_access_rollout_close.json"
+      ],
+      "question": "What's the status of legal approval?",
+      "expected_intent": "topic_state",
+      "expected_topics": ["Legal approval"],
+      "required_keywords": ["approved", "wording changes"],
+      "required_source_meetings": ["case_105_access_rollout_review"]
+    },
+    {
+      "name": "dashboard_rollout_decisions",
+      "meetings": [
+        "case_101_dashboard_planning.json",
+        "case_102_dashboard_review.json",
+        "case_103_dashboard_launch.json"
+      ],
+      "question": "What decisions were made about dashboard rollout?",
+      "expected_intent": "decisions",
+      "expected_topics": ["Dashboard rollout"],
+      "required_keywords": ["june 10", "pilot customers"],
+      "required_source_meetings": ["case_102_dashboard_review", "case_103_dashboard_launch"]
+    },
+    {
+      "name": "post_launch_monitoring_actions",
+      "meetings": [
+        "case_101_dashboard_planning.json",
+        "case_102_dashboard_review.json",
+        "case_103_dashboard_launch.json"
+      ],
+      "question": "What action items exist for post-launch monitoring?",
+      "expected_intent": "action_items",
+      "expected_topics": ["Post-launch monitoring"],
+      "required_keywords": ["monitor latency"],
+      "required_source_meetings": ["case_103_dashboard_launch"]
+    },
+    {
+      "name": "hiring_next_steps_status",
+      "meetings": [
+        "case_001_hiring.json"
+      ],
+      "question": "What happened with hiring next steps?",
+      "expected_intent": "topic_state",
+      "expected_topics": ["Hiring next steps"],
+      "required_keywords": ["move jeff forward", "ryan"],
+      "required_source_meetings": ["case_001_hiring"]
+    }
+  ]
+}

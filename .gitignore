@@ -5,6 +5,7 @@ __pycache__/
 
 eval_runs/
 memory_eval_runs/
+query_eval_runs/
 
 output.json
 my-output.json
