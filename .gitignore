@@ -13,3 +13,11 @@ my-output.json
 transcript.json
 extracted_meetings/
 topic_memories/
+fact_base/
+fact_base_experimental/
+fact_base_manual/
+memory_views/
+memory_views_experimental/
+memory_views_manual_test/
+vector_index/
+fact_query_cache/

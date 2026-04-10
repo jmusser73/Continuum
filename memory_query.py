@@ -104,6 +104,8 @@ def find_relevant_memories(
         score = _score_memory(memory, query, intent)
         if score <= 0:
             continue
+        if not _memory_confident_for_query(memory, query, intent, score):
+            continue
         scored.append(
             {
                 "topic_id": memory.topic_id,
@@ -343,7 +345,11 @@ def _select_query_memories(
         key=lambda item: item[1],
         reverse=True,
     )
-    selected = [memory for memory, score in scored if score > 0][:limit]
+    selected = [
+        memory
+        for memory, score in scored
+        if score > 0 and _memory_confident_for_query(memory, query, intent, score)
+    ][:limit]
     if not selected:
         return []
 
@@ -367,6 +373,28 @@ def _select_query_memories(
             expanded.append(memory)
 
     return expanded[:limit]
+
+
+def _memory_confident_for_query(
+    memory: TopicMemory, query: str, intent: str, score: float
+) -> bool:
+    query_norm = _normalize_text(query)
+    query_tokens = _meaningful_tokens(query)
+    topic_text = " ".join([memory.topic, *memory.aliases])
+    topic_tokens = _meaningful_tokens(topic_text)
+    topic_overlap = _token_overlap_score(query_tokens, topic_tokens)
+    topic_text_score = _best_text_match_score(query_norm, [topic_text])
+
+    if topic_text_score >= 0.82:
+        return True
+    if topic_overlap >= 0.6:
+        return True
+
+    if intent in {"changes", "topic_state"}:
+        return score >= 8.5 and topic_overlap >= 0.34
+    if intent in {"decisions", "action_items", "open_questions"}:
+        return score >= 7.25 and topic_overlap >= 0.34
+    return False
 
 
 def _matched_topics(memories: list[TopicMemory]) -> list[dict[str, Any]]:

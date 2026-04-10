@@ -10,12 +10,18 @@ from typing import Any
 from memory_schemas import (
     MemoryActionItem,
     MemoryDecision,
+    MemoryIdentity,
     MemoryOpenQuestion,
     RecentChange,
     SourceRef,
     SupportingMeetingMemory,
     TimelineEvent,
     TopicMemory,
+)
+from semantic_reconciliation import (
+    ReconciliationCandidate,
+    build_memory_identity,
+    reconcile_candidate,
 )
 from schemas import ActionItem, Decision, Meeting, OpenQuestion, Topic
 
@@ -38,7 +44,14 @@ def synthesize_topic_memories(meeting_records: list[MeetingRecord]) -> list[Topi
         for candidate_name in candidate_names:
             if not candidate_name:
                 continue
-            memory = _get_or_create_memory(topics, candidate_name)
+            topic_summary = topic_map[candidate_name].summary if candidate_name in topic_map else ""
+            memory = _get_or_create_memory(
+                topics,
+                candidate_name,
+                summary=topic_summary,
+                role_hint=_topic_role(candidate_name, topic_summary),
+                source_signals=[topic_summary] if topic_summary else [],
+            )
             _merge_topic_alias(memory, candidate_name)
             _merge_meeting_context(memory, record)
             if candidate_name in topic_map:
@@ -131,6 +144,13 @@ def synthesize_topic_memories(meeting_records: list[MeetingRecord]) -> list[Topi
         memory.change_highlights = _build_change_highlights(memory)
         memory.key_points = _build_key_points(memory)
         memory.current_state = _build_current_state(memory)
+        memory.identity = build_memory_identity(
+            topic=memory.topic,
+            role_hint=memory.topic_role,
+            source_signals=_identity_signals(memory),
+            provenance=(memory.identity.provenance if memory.identity else "deterministic"),
+            confidence=(memory.identity.confidence if memory.identity else None),
+        )
         memory.last_updated = memory.source_meetings[-1] if memory.source_meetings else None
         memory.recent_changes = memory.recent_changes[-10:]
         memory.timeline = memory.timeline[-20:]
@@ -176,13 +196,46 @@ def _topics_from_entities(meeting: Meeting) -> list[str]:
     return names
 
 
-def _get_or_create_memory(topics: dict[str, TopicMemory], candidate_name: str) -> TopicMemory:
+def _get_or_create_memory(
+    topics: dict[str, TopicMemory],
+    candidate_name: str,
+    *,
+    summary: str = "",
+    role_hint: str | None = None,
+    source_signals: list[str] | None = None,
+) -> TopicMemory:
     matched_key = _find_matching_topic_key(topics, candidate_name)
     if matched_key:
         return topics[matched_key]
 
-    key = _normalize_topic_key(candidate_name)
-    memory = TopicMemory(topic=_clean_text(candidate_name))
+    existing_memories = list(topics.values())
+    reconciliation = reconcile_candidate(
+        ReconciliationCandidate(
+            proposed_name=_clean_text(candidate_name),
+            role_hint=role_hint,
+            summary=_clean_text(summary),
+            source_signals=[value for value in (source_signals or []) if _clean_text(value)],
+        ),
+        existing_memories,
+    )
+
+    if reconciliation.action == "match" and reconciliation.matched_topic_id:
+        matched = _find_memory_by_topic_id(existing_memories, reconciliation.matched_topic_id)
+        if matched:
+            return matched
+
+    canonical_name = _clean_text(reconciliation.canonical_name or candidate_name)
+    key = _normalize_topic_key(canonical_name)
+    memory = TopicMemory(
+        topic=canonical_name,
+        identity=build_memory_identity(
+            topic=canonical_name,
+            role_hint=role_hint,
+            source_signals=[value for value in (source_signals or []) if _clean_text(value)],
+            provenance=reconciliation.provenance,
+            confidence=reconciliation.confidence,
+        ),
+    )
     topics[key] = memory
     return memory
 
@@ -208,11 +261,17 @@ def _resolve_memory_for_entity(
         meeting.topics, entity_kind, fallback_text, evidence
     )
     if category_topic:
-        return _get_or_create_memory(topics, category_topic.name)
+        return _get_or_create_memory(
+            topics,
+            category_topic.name,
+            summary=category_topic.summary,
+            role_hint=_topic_role(category_topic.name, category_topic.summary),
+            source_signals=[fallback_text, evidence or "", category_topic.summary],
+        )
 
     related_topic = _topic_from_related_decision(meeting, evidence)
     if related_topic:
-        return _get_or_create_memory(topics, related_topic)
+        return _get_or_create_memory(topics, related_topic, source_signals=[fallback_text, evidence or ""])
 
     best_topic, best_score, second_best_score = _best_meeting_topic_match(
         meeting.topics, fallback_text, evidence
@@ -226,7 +285,13 @@ def _resolve_memory_for_entity(
             entity_categories, _operational_categories(best_topic.name, best_topic.summary)
         ),
     ):
-        return _get_or_create_memory(topics, best_topic.name)
+        return _get_or_create_memory(
+            topics,
+            best_topic.name,
+            summary=best_topic.summary,
+            role_hint=_topic_role(best_topic.name, best_topic.summary),
+            source_signals=[fallback_text, evidence or "", best_topic.summary],
+        )
 
     overlap_topic, overlap_count, second_overlap_count = _best_meeting_topic_keyword_overlap(
         meeting.topics, fallback_text, evidence
@@ -234,7 +299,13 @@ def _resolve_memory_for_entity(
     if overlap_topic and _topic_overlap_is_confident(
         entity_kind, overlap_count, second_overlap_count
     ):
-        return _get_or_create_memory(topics, overlap_topic.name)
+        return _get_or_create_memory(
+            topics,
+            overlap_topic.name,
+            summary=overlap_topic.summary,
+            role_hint=_topic_role(overlap_topic.name, overlap_topic.summary),
+            source_signals=[fallback_text, evidence or "", overlap_topic.summary],
+        )
 
     fallback_name = _synthetic_topic_name(
         entity_kind=entity_kind,
@@ -242,7 +313,12 @@ def _resolve_memory_for_entity(
         text=fallback_text,
         evidence=evidence,
     )
-    return _get_or_create_memory(topics, fallback_name)
+    return _get_or_create_memory(
+        topics,
+        fallback_name,
+        role_hint=_entity_role(entity_kind, fallback_text, evidence),
+        source_signals=[fallback_text, evidence or ""],
+    )
 
 
 def _best_meeting_topic_match(
@@ -516,6 +592,8 @@ def _entity_role(entity_kind: str, text: str, evidence: str | None = None) -> st
         if any(term in normalized for term in ("mute", "setting", "settings", "flag", "config", "configuration", "control", "controls")):
             return "controls"
     if entity_kind == "decision":
+        if _looks_like_next_step(text, evidence):
+            return None
         if any(term in normalized for term in ("pilot", "launch", "beta", "move", "open", "customers", "july", "may")):
             return "rollout"
     return None
@@ -583,16 +661,20 @@ def _find_matching_topic_key(topics: dict[str, TopicMemory], candidate_name: str
     if candidate_key in topics:
         return candidate_key
 
-    best_key: str | None = None
-    best_score = 0.0
     for existing_key, memory in topics.items():
-        score = _topic_similarity(candidate_name, memory.topic)
-        if score > best_score:
-            best_score = score
-            best_key = existing_key
+        names = [memory.topic, *(memory.aliases or [])]
+        if memory.identity and memory.identity.canonical_name:
+            names.append(memory.identity.canonical_name)
+        if any(_normalize_topic_key(name) == candidate_key for name in names if name):
+            return existing_key
+    return None
 
-    if best_score >= 0.86:
-        return best_key
+
+def _find_memory_by_topic_id(memories: list[TopicMemory], topic_id: str) -> TopicMemory | None:
+    normalized = _clean_text(topic_id)
+    for memory in memories:
+        if (memory.topic_id or "") == normalized:
+            return memory
     return None
 
 
@@ -618,6 +700,19 @@ def _merge_topic_alias(memory: TopicMemory, candidate_name: str) -> None:
     if cleaned.casefold() == memory.topic.casefold():
         return
     memory.aliases.append(cleaned)
+
+
+def _identity_signals(memory: TopicMemory) -> list[str]:
+    signals: list[str] = []
+    if memory.background:
+        signals.append(memory.background)
+    if memory.current_state:
+        signals.append(memory.current_state)
+    signals.extend(memory.change_highlights)
+    signals.extend(item.text for item in memory.decisions[:3])
+    signals.extend(item.task for item in memory.action_items[:3])
+    signals.extend(item.question for item in memory.open_questions[:3])
+    return _dedupe_strings(signals)
 
 
 def _merge_meeting_context(memory: TopicMemory, record: MeetingRecord) -> None:

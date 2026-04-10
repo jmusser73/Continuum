@@ -1,0 +1,2270 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import time
+from pathlib import Path
+from typing import Any
+
+from fact_schemas import FactBundle, ThreadView
+from llm_backend import call_json_llm
+from vector_index import load_vector_index, search_vector_index
+
+CONFIDENCE_RANK = {"low": 0, "medium": 1, "high": 2}
+DEFAULT_GATE_CONFIG: dict[str, Any] = {
+    "default": {
+        "thread_min_confidence": "high",
+        "thread_min_gap": 1,
+        "require_thread_support": True,
+        "require_thread_sources": True,
+        "source_min_confidence": "medium",
+        "source_min_gap": 0,
+        "require_source_grounding": True,
+    },
+    "by_intent": {
+        "changes": {"thread_min_gap": 0},
+        "thread_state": {
+            "thread_min_confidence": "medium",
+            "thread_min_gap": 0,
+            "require_thread_sources": False,
+        },
+        "action_items": {"thread_min_confidence": "medium", "thread_min_gap": 0},
+        "decisions": {"thread_min_confidence": "medium", "thread_min_gap": 0},
+        "open_questions": {"thread_min_confidence": "medium", "thread_min_gap": 0},
+    },
+}
+
+
+def load_thread_views(views_dir: str | Path) -> list[ThreadView]:
+    directory = Path(views_dir)
+    index_path = directory / "index.json"
+    if index_path.is_file():
+        data = json.loads(index_path.read_text(encoding="utf-8"))
+        return [ThreadView(**item) for item in data]
+
+    views: list[ThreadView] = []
+    for path in sorted(directory.glob("*.json")):
+        if not path.is_file() or path.name == "index.json":
+            continue
+        views.append(ThreadView(**json.loads(path.read_text(encoding="utf-8"))))
+    return views
+
+
+def load_fact_bundles(fact_dir: str | Path) -> list[FactBundle]:
+    directory = Path(fact_dir)
+    bundles: list[FactBundle] = []
+    for path in sorted(directory.glob("*.json")):
+        if not path.is_file() or path.name == "index.json":
+            continue
+        bundles.append(FactBundle(**json.loads(path.read_text(encoding="utf-8"))))
+    return bundles
+
+
+def classify_query_intent(question: str) -> str:
+    normalized = _normalize(question)
+    if any(
+        phrase in normalized
+        for phrase in ("what changed", "what s changed", "latest changes", "latest update", "changed")
+    ):
+        return "changes"
+    if any(
+        phrase in normalized
+        for phrase in (
+            "action item",
+            "action items",
+            "follow up",
+            "follow-up",
+            "todo",
+            "to do",
+            "task",
+            "tasks",
+            "still open",
+            "assigned",
+            "work is assigned",
+        )
+    ):
+        return "action_items"
+    if any(
+        phrase in normalized
+        for phrase in (
+            "status",
+            "what happened",
+            "what is going on",
+            "what s going on",
+            "what is happening",
+            "where do things stand",
+        )
+    ) and not any(
+        phrase in normalized
+        for phrase in (
+            "what decisions",
+            "what action items",
+            "what open questions",
+            "what questions",
+        )
+    ):
+        return "thread_state"
+    if any(term in normalized for term in ("decision", "decisions", "decided", "approve", "approved")):
+        return "decisions"
+    if any(term in normalized for term in ("open question", "open questions", "unresolved", "question", "questions")):
+        return "open_questions"
+    return "thread_state"
+
+
+def query_mode() -> str:
+    return os.getenv("FACT_QUERY_MODE", "exact").strip().lower() or "exact"
+
+
+def vector_index_dir() -> str:
+    return os.getenv("FACT_VECTOR_INDEX_DIR", "vector_index")
+
+
+def semantic_cache_dir() -> str:
+    return os.getenv("FACT_QUERY_CACHE_DIR", "fact_query_cache")
+
+
+def load_query_gate_config(config_path: str | Path | None = None) -> dict[str, Any]:
+    if config_path is None:
+        env_path = os.getenv("FACT_QUERY_GATE_CONFIG")
+        if env_path:
+            config_path = env_path
+        else:
+            config_path = Path(__file__).with_name("query_gate_config.json")
+
+    path = Path(config_path)
+    if not path.is_file():
+        return json.loads(json.dumps(DEFAULT_GATE_CONFIG))
+
+    data = json.loads(path.read_text(encoding="utf-8"))
+    merged = json.loads(json.dumps(DEFAULT_GATE_CONFIG))
+    merged["default"].update(data.get("default", {}))
+    merged["by_intent"].update(data.get("by_intent", {}))
+    return merged
+
+
+def list_threads(views: list[ThreadView]) -> list[dict[str, Any]]:
+    return [
+        {
+            "thread_id": view.thread_id,
+            "display_name": view.display_name,
+            "thread_type": view.thread_type,
+            "source_ids": list(view.source_ids),
+        }
+        for view in views
+    ]
+
+
+def ask_fact_memory(
+    views: list[ThreadView],
+    question: str,
+    bundles: list[FactBundle] | None = None,
+    vector_index: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    intent = classify_query_intent(question)
+    route = route_query(views, bundles or [], question, intent, vector_index=vector_index)
+    if route["path"] == "thread":
+        primary: ThreadView = route["thread"]
+        matched: list[ThreadView] = route["matched_threads"]
+        primary_bundles: list[FactBundle] = route["primary_bundles"]
+        supplemental_bundles: list[FactBundle] = route["supplemental_bundles"]
+        return {
+            "query": question,
+            "intent": intent,
+            "retrieval_path": route["path_mode"],
+            "retrieval_confidence": route["confidence"],
+            "escalated": route["escalated"],
+            "routing_reasons": route["reasons"],
+            "gate_recommendation": route.get("gate_recommendation"),
+            "route_diagnostics": route.get("diagnostics"),
+            "timing_ms": route.get("timing_ms"),
+            "matched_threads": [thread_summary(view) for view in matched],
+            "matched_sources": [source_bundle_summary(bundle) for bundle in supplemental_bundles],
+            "answer": render_thread_answer(primary, question, intent, primary_bundles, supplemental_bundles),
+            "context_payload": build_thread_context_payload(
+                primary,
+                question,
+                intent,
+                primary_bundles,
+                supplemental_bundles,
+            ),
+            "sources": collect_thread_sources(primary, question, intent, primary_bundles, supplemental_bundles),
+        }
+
+    if route["path"] == "source":
+        source_matches: list[FactBundle] = route["source_bundles"]
+        return {
+            "query": question,
+            "intent": intent,
+            "retrieval_path": route["path_mode"],
+            "retrieval_confidence": route["confidence"],
+            "escalated": route["escalated"],
+            "routing_reasons": route["reasons"],
+            "gate_recommendation": route.get("gate_recommendation"),
+            "route_diagnostics": route.get("diagnostics"),
+            "timing_ms": route.get("timing_ms"),
+            "matched_threads": [],
+            "matched_sources": [source_bundle_summary(bundle) for bundle in source_matches],
+            "answer": render_source_bundle_answer(source_matches, question, intent),
+            "context_payload": build_source_context_payload(source_matches, question, intent),
+            "sources": collect_source_bundle_sources(source_matches, question, intent),
+        }
+
+    return {
+        "query": question,
+        "intent": intent,
+        "retrieval_path": "none",
+        "retrieval_confidence": "low",
+        "escalated": route["escalated"],
+        "routing_reasons": route["reasons"],
+        "gate_recommendation": route.get("gate_recommendation"),
+        "route_diagnostics": route.get("diagnostics"),
+        "timing_ms": route.get("timing_ms"),
+        "matched_threads": [],
+        "matched_sources": [],
+        "answer": "No matching thread view found. Use the thread list to inspect available thread names.",
+        "context_payload": {
+            "entity_type": "unknown",
+            "query_intent": intent,
+            "direct_state": [],
+            "broader_context": [],
+            "authority_signals": [],
+            "evidence": [],
+        },
+        "sources": [],
+    }
+
+
+def route_query(
+    views: list[ThreadView],
+    bundles: list[FactBundle],
+    question: str,
+    intent: str,
+    vector_index: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    route_start = time.perf_counter()
+    mode = query_mode()
+    vector_index_load_ms = 0.0
+    if mode in {"semantic", "auto"}:
+        if vector_index is None:
+            vector_load_start = time.perf_counter()
+            vector_index = load_vector_index(vector_index_dir())
+            vector_index_load_ms = (time.perf_counter() - vector_load_start) * 1000.0
+
+    exact_thread_start = time.perf_counter()
+    exact_thread_candidates = score_exact_thread_candidates(views, question, intent)
+    exact_thread_ms = (time.perf_counter() - exact_thread_start) * 1000.0
+    exact_source_start = time.perf_counter()
+    exact_source_candidates = score_exact_source_candidates(bundles, question, intent)
+    exact_source_ms = (time.perf_counter() - exact_source_start) * 1000.0
+    diagnostics = build_route_diagnostics(exact_thread_candidates, exact_source_candidates)
+    diagnostics["vector_index"] = {
+        "enabled": mode in {"semantic", "auto"},
+        "loaded": bool(vector_index),
+        "document_count": len((vector_index or {}).get("documents", [])),
+    }
+    diagnostics["timing_ms"] = {
+        "vector_index_load": round(vector_index_load_ms, 3),
+        "exact_thread_scoring": round(exact_thread_ms, 3),
+        "exact_source_scoring": round(exact_source_ms, 3),
+        "semantic_thread_selection": 0.0,
+        "semantic_source_selection": 0.0,
+        "total": 0.0,
+    }
+    gate_recommendation = recommend_query_path(intent, diagnostics)
+
+    exact_thread = exact_thread_candidates[0] if exact_thread_candidates else None
+    exact_source = exact_source_candidates[0] if exact_source_candidates else None
+
+    if exact_thread and exact_thread["confidence"] == "high" and mode != "auto":
+        matched = [item["view"] for item in exact_thread_candidates[:3]]
+        primary_bundles = _bundles_for_view(bundles, exact_thread["view"])
+        supplemental = select_supplemental_bundles(bundles, exact_thread["view"], question, intent)
+        return {
+            "path": "thread",
+            "path_mode": "exact_thread",
+            "confidence": exact_thread["confidence"],
+            "escalated": False,
+            "reasons": exact_thread["reasons"],
+            "gate_recommendation": gate_recommendation,
+            "diagnostics": diagnostics,
+            "thread": exact_thread["view"],
+            "matched_threads": matched,
+            "primary_bundles": primary_bundles,
+            "supplemental_bundles": supplemental,
+            "timing_ms": _finalize_timing(diagnostics, route_start),
+        }
+
+    if mode == "auto":
+        if gate_recommendation == "exact_thread" and exact_thread:
+            matched = [item["view"] for item in exact_thread_candidates[:3]]
+            primary_bundles = _bundles_for_view(bundles, exact_thread["view"])
+            supplemental = select_supplemental_bundles(bundles, exact_thread["view"], question, intent)
+            return {
+                "path": "thread",
+                "path_mode": "exact_thread",
+                "confidence": exact_thread["confidence"],
+                "escalated": False,
+                "reasons": exact_thread["reasons"] + ["Calibrated gate accepted the exact thread match."],
+                "gate_recommendation": gate_recommendation,
+                "diagnostics": diagnostics,
+                "thread": exact_thread["view"],
+                "matched_threads": matched,
+                "primary_bundles": primary_bundles,
+                "supplemental_bundles": supplemental,
+                "timing_ms": _finalize_timing(diagnostics, route_start),
+            }
+        if gate_recommendation == "exact_source" and exact_source:
+            return {
+                "path": "source",
+                "path_mode": "exact_source",
+                "confidence": exact_source["confidence"],
+                "escalated": False,
+                "reasons": exact_source["reasons"] + ["Calibrated gate accepted the exact source fallback."],
+                "gate_recommendation": gate_recommendation,
+                "diagnostics": diagnostics,
+                "source_bundles": [item["bundle"] for item in exact_source_candidates[:3]],
+                "timing_ms": _finalize_timing(diagnostics, route_start),
+            }
+        mode = "semantic"
+
+    if mode == "exact":
+        if exact_thread:
+            matched = [item["view"] for item in exact_thread_candidates[:3]]
+            primary_bundles = _bundles_for_view(bundles, exact_thread["view"])
+            supplemental = select_supplemental_bundles(bundles, exact_thread["view"], question, intent)
+            return {
+                "path": "thread",
+                "path_mode": "exact_thread",
+                "confidence": exact_thread["confidence"],
+                "escalated": False,
+                "reasons": exact_thread["reasons"],
+                "gate_recommendation": gate_recommendation,
+                "diagnostics": diagnostics,
+                "thread": exact_thread["view"],
+                "matched_threads": matched,
+                "primary_bundles": primary_bundles,
+                "supplemental_bundles": supplemental,
+                "timing_ms": _finalize_timing(diagnostics, route_start),
+            }
+        if exact_source:
+            return {
+                "path": "source",
+                "path_mode": "exact_source",
+                "confidence": exact_source["confidence"],
+                "escalated": False,
+                "reasons": exact_source["reasons"],
+                "gate_recommendation": gate_recommendation,
+                "diagnostics": diagnostics,
+                "source_bundles": [item["bundle"] for item in exact_source_candidates[:3]],
+                "timing_ms": _finalize_timing(diagnostics, route_start),
+            }
+        return {
+            "path": "none",
+            "escalated": False,
+            "gate_recommendation": gate_recommendation,
+            "diagnostics": diagnostics,
+            "reasons": ["No exact thread or source candidate met the minimum threshold."],
+            "timing_ms": _finalize_timing(diagnostics, route_start),
+        }
+
+    semantic_thread_start = time.perf_counter()
+    semantic_thread_result = _semantic_select_threads(views, question, intent, limit=3, vector_index=vector_index)
+    diagnostics["timing_ms"]["semantic_thread_selection"] = round(
+        (time.perf_counter() - semantic_thread_start) * 1000.0,
+        3,
+    )
+    diagnostics["semantic_thread"] = semantic_thread_result["diagnostics"]
+    semantic_threads = semantic_thread_result["selected"]
+    if semantic_threads:
+        primary = semantic_threads[0]
+        primary_bundles = _bundles_for_view(bundles, primary)
+        supplemental = select_supplemental_bundles(bundles, primary, question, intent)
+        return {
+            "path": "thread",
+            "path_mode": "semantic_thread",
+            "confidence": "medium",
+            "escalated": True,
+            "reasons": _semantic_routing_reasons(exact_thread, exact_source, "thread"),
+            "gate_recommendation": gate_recommendation,
+            "diagnostics": diagnostics,
+            "thread": primary,
+            "matched_threads": semantic_threads,
+            "primary_bundles": primary_bundles,
+            "supplemental_bundles": supplemental,
+            "timing_ms": _finalize_timing(diagnostics, route_start),
+        }
+
+    semantic_source_start = time.perf_counter()
+    semantic_source_result = _semantic_select_source_bundles(bundles, question, intent, vector_index=vector_index)
+    diagnostics["timing_ms"]["semantic_source_selection"] = round(
+        (time.perf_counter() - semantic_source_start) * 1000.0,
+        3,
+    )
+    diagnostics["semantic_source"] = semantic_source_result["diagnostics"]
+    semantic_sources = semantic_source_result["selected"]
+    if semantic_sources:
+        return {
+            "path": "source",
+            "path_mode": "semantic_source",
+            "confidence": "medium",
+            "escalated": True,
+            "reasons": _semantic_routing_reasons(exact_thread, exact_source, "source"),
+            "gate_recommendation": gate_recommendation,
+            "diagnostics": diagnostics,
+            "source_bundles": semantic_sources,
+            "timing_ms": _finalize_timing(diagnostics, route_start),
+        }
+
+    if exact_thread:
+        matched = [item["view"] for item in exact_thread_candidates[:3]]
+        primary_bundles = _bundles_for_view(bundles, exact_thread["view"])
+        supplemental = select_supplemental_bundles(bundles, exact_thread["view"], question, intent)
+        return {
+            "path": "thread",
+            "path_mode": "exact_thread",
+            "confidence": exact_thread["confidence"],
+            "escalated": True,
+            "reasons": (exact_thread["reasons"] + ["Semantic escalation produced no stronger thread match."]),
+            "gate_recommendation": gate_recommendation,
+            "diagnostics": diagnostics,
+            "thread": exact_thread["view"],
+            "matched_threads": matched,
+            "primary_bundles": primary_bundles,
+            "supplemental_bundles": supplemental,
+            "timing_ms": _finalize_timing(diagnostics, route_start),
+        }
+
+    if exact_source:
+        return {
+            "path": "source",
+            "path_mode": "exact_source",
+            "confidence": exact_source["confidence"],
+            "escalated": True,
+            "reasons": (exact_source["reasons"] + ["Semantic escalation produced no stronger source match."]),
+            "gate_recommendation": gate_recommendation,
+            "diagnostics": diagnostics,
+            "source_bundles": [item["bundle"] for item in exact_source_candidates[:3]],
+            "timing_ms": _finalize_timing(diagnostics, route_start),
+        }
+
+    return {
+        "path": "none",
+        "escalated": True,
+        "gate_recommendation": gate_recommendation,
+        "diagnostics": diagnostics,
+        "reasons": ["No exact candidate was strong enough and semantic escalation found nothing usable."],
+        "timing_ms": _finalize_timing(diagnostics, route_start),
+    }
+
+
+def _finalize_timing(diagnostics: dict[str, Any], route_start: float) -> dict[str, float]:
+    timing = diagnostics.get("timing_ms") or {}
+    timing["total"] = round((time.perf_counter() - route_start) * 1000.0, 3)
+    diagnostics["timing_ms"] = timing
+    return timing
+
+
+def build_route_diagnostics(
+    exact_thread_candidates: list[dict[str, Any]],
+    exact_source_candidates: list[dict[str, Any]],
+) -> dict[str, Any]:
+    return {
+        "exact_thread": _candidate_diagnostics(exact_thread_candidates, candidate_type="thread"),
+        "exact_source": _candidate_diagnostics(exact_source_candidates, candidate_type="source"),
+    }
+
+
+def recommend_query_path(intent: str, diagnostics: dict[str, Any], config: dict[str, Any] | None = None) -> str:
+    config = config or load_query_gate_config()
+    thresholds = dict(config.get("default", {}))
+    thresholds.update(config.get("by_intent", {}).get(intent, {}))
+
+    thread_diag = diagnostics.get("exact_thread") or {}
+    source_diag = diagnostics.get("exact_source") or {}
+
+    if _thread_gate_accepts(thread_diag, thresholds):
+        return "exact_thread"
+    if _source_gate_accepts(source_diag, thresholds):
+        return "exact_source"
+    return "semantic"
+
+
+def score_exact_thread_candidates(
+    views: list[ThreadView],
+    question: str,
+    intent: str,
+) -> list[dict[str, Any]]:
+    normalized_question = _normalize(question)
+    candidates: list[dict[str, Any]] = []
+    for view in views:
+        rank = _thread_match_rank(view, normalized_question, intent)
+        if rank < 0:
+            continue
+        support_bonus = 2 if _thread_has_current_support(view, intent) else 0
+        source_bonus = 1 if _thread_has_sources(view, intent) else 0
+        score = rank + support_bonus + source_bonus
+        candidates.append(
+            {
+                "view": view,
+                "score": score,
+                "match_rank": rank,
+                "support_bonus": support_bonus,
+                "source_bonus": source_bonus,
+                "confidence": "medium",
+                "reasons": _exact_thread_reasons(view, rank, support_bonus, source_bonus),
+            }
+        )
+    candidates.sort(key=lambda item: item["score"], reverse=True)
+    if candidates:
+        top_score = candidates[0]["score"]
+        close_count = sum(1 for item in candidates if item["score"] >= top_score - 1)
+        for item in candidates:
+            item["confidence"] = _score_to_confidence(item["score"], ambiguous=close_count > 1)
+    return candidates
+
+
+def score_exact_source_candidates(
+    bundles: list[FactBundle],
+    question: str,
+    intent: str,
+) -> list[dict[str, Any]]:
+    normalized_question = _normalize(question)
+    candidates: list[dict[str, Any]] = []
+    for bundle in bundles:
+        rank = _bundle_match_score(bundle, normalized_question)
+        if rank <= 0:
+            continue
+        source_bonus = 1 if _bundle_has_sources(bundle, question, intent) else 0
+        score = rank + source_bonus
+        candidates.append(
+            {
+                "bundle": bundle,
+                "score": score,
+                "source_bonus": source_bonus,
+                "confidence": "medium",
+                "reasons": _exact_source_reasons(bundle, rank, source_bonus),
+            }
+        )
+    candidates.sort(key=lambda item: item["score"], reverse=True)
+    if candidates:
+        top_score = candidates[0]["score"]
+        close_count = sum(1 for item in candidates if item["score"] >= top_score - 1)
+        for item in candidates:
+            item["confidence"] = _score_to_confidence(item["score"], ambiguous=close_count > 1)
+    return candidates
+
+
+def select_threads(views: list[ThreadView], question: str, limit: int = 3) -> list[ThreadView]:
+    normalized_question = _normalize(question)
+    intent = classify_query_intent(question)
+    matches: list[tuple[int, ThreadView]] = []
+    for view in views:
+        match_rank = _thread_match_rank(view, normalized_question, intent)
+        if match_rank < 0:
+            continue
+        matches.append((match_rank, view))
+    matches.sort(key=lambda item: item[0], reverse=True)
+    if matches:
+        return [view for _, view in matches[:limit]]
+
+    if query_mode() != "semantic":
+        return []
+    return _semantic_select_threads(views, question, intent, limit=limit).get("selected", [])
+
+
+def thread_summary(view: ThreadView) -> dict[str, Any]:
+    return {
+        "thread_id": view.thread_id,
+        "display_name": view.display_name,
+        "thread_type": view.thread_type,
+        "source_ids": list(view.source_ids),
+    }
+
+
+def source_bundle_summary(bundle: FactBundle) -> dict[str, Any]:
+    return {
+        "source_id": bundle.source_document.source_id,
+        "source_type": bundle.source_document.source_type,
+        "title": bundle.source_document.title,
+        "participants": list(bundle.source_document.participants),
+    }
+
+
+def build_thread_context_payload(
+    view: ThreadView,
+    question: str,
+    intent: str,
+    primary_bundles: list[FactBundle] | None = None,
+    supplemental_bundles: list[FactBundle] | None = None,
+) -> dict[str, Any]:
+    primary_bundles = primary_bundles or []
+    supplemental_bundles = supplemental_bundles or []
+    if view.thread_type == "person":
+        return _build_person_context_payload(view, primary_bundles, supplemental_bundles, question)
+
+    current = _prioritized_current_claims(view)
+    direct_state = [_render_claim_with_status(claim) for claim in current[:6]]
+    broader_context: list[str] = []
+    summary = next(
+        (
+            bundle.source_document.summary.strip()
+            for bundle in reversed(primary_bundles)
+            if bundle.source_document.summary.strip()
+        ),
+        "",
+    )
+    if summary:
+        broader_context.append(summary)
+    related_signals = _same_source_related_claims(primary_bundles, view, limit=3)
+    broader_context.extend(_claim_text_with_status(claim) for claim in related_signals)
+    evidence = collect_thread_sources(view, question, intent, primary_bundles, supplemental_bundles)
+    return {
+        "entity_type": "thread",
+        "thread_type": view.thread_type,
+        "display_name": view.display_name,
+        "query_intent": intent,
+        "direct_state": _dedupe_texts(direct_state),
+        "broader_context": _dedupe_texts(broader_context),
+        "authority_signals": [],
+        "evidence": evidence[:6],
+    }
+
+
+def build_source_context_payload(
+    bundles: list[FactBundle],
+    question: str,
+    intent: str,
+) -> dict[str, Any]:
+    relevant = _collect_relevant_bundle_claims(bundles, question, intent)
+    broader_context = [
+        bundle.source_document.summary.strip()
+        for bundle in bundles
+        if bundle.source_document.summary.strip()
+    ]
+    return {
+        "entity_type": "source_fallback",
+        "query_intent": intent,
+        "direct_state": _dedupe_texts([_claim_text_with_status(claim) for claim in relevant[:6]]),
+        "broader_context": _dedupe_texts(broader_context),
+        "authority_signals": [],
+        "evidence": collect_source_bundle_sources(bundles, question, intent)[:6],
+    }
+
+
+def render_thread_answer(
+    view: ThreadView,
+    question: str,
+    intent: str,
+    primary_bundles: list[FactBundle] | None = None,
+    supplemental_bundles: list[FactBundle] | None = None,
+) -> str:
+    primary_bundles = primary_bundles or []
+    supplemental_bundles = supplemental_bundles or []
+    if view.thread_type == "person" and intent == "thread_state":
+        return _render_person_thread_answer(view, primary_bundles, supplemental_bundles, question)
+    if intent == "decisions":
+        decisions = [claim for claim in view.current_claims if claim.get("claim_type") == "decision"]
+        if not decisions:
+            if supplemental_bundles:
+                return render_source_bundle_answer(supplemental_bundles, question, intent)
+            return "No current decisions found for this thread."
+        answer = "Decisions: " + "; ".join(claim["text"] for claim in decisions[:6]) + "."
+        return _append_supplemental_context(answer, primary_bundles, supplemental_bundles, question, intent)
+
+    if intent == "action_items":
+        items = [claim for claim in view.current_claims if claim.get("claim_type") == "action_item"]
+        if not items:
+            if supplemental_bundles:
+                return render_source_bundle_answer(supplemental_bundles, question, intent)
+            return "No open or active action items found for this thread."
+        answer = "Action items: " + "; ".join(
+            _render_claim_with_status(claim) for claim in items[:6]
+        ) + "."
+        return _append_supplemental_context(answer, primary_bundles, supplemental_bundles, question, intent)
+
+    if intent == "open_questions":
+        questions = [claim for claim in view.current_claims if claim.get("claim_type") == "open_question"]
+        if not questions:
+            if supplemental_bundles:
+                return render_source_bundle_answer(supplemental_bundles, question, intent)
+            return "No unresolved questions found for this thread."
+        answer = "Open questions: " + "; ".join(
+            _render_claim_with_status(claim) for claim in questions[:6]
+        ) + "."
+        return _append_supplemental_context(answer, primary_bundles, supplemental_bundles, question, intent)
+
+    if intent == "changes":
+        recent = view.history[-6:]
+        if not recent:
+            if supplemental_bundles:
+                return render_source_bundle_answer(supplemental_bundles, question, intent)
+            return "No recorded changes for this thread."
+        answer = "Recent changes: " + "; ".join(_render_history_claim(claim) for claim in recent) + "."
+        return _append_supplemental_context(answer, primary_bundles, supplemental_bundles, question, intent)
+
+    current = _prioritized_current_claims(view)
+    if current:
+        if _is_sparse_thread_state(current):
+            return _render_sparse_thread_state_answer(
+                view,
+                current,
+                primary_bundles,
+                supplemental_bundles,
+                question,
+            )
+        answer = f"{view.display_name}: " + "; ".join(_render_claim_with_status(claim) for claim in current) + "."
+        evidence = _first_evidence_snippet(current)
+        if evidence:
+            answer += f" Evidence: {evidence}."
+        return _append_supplemental_context(answer, primary_bundles, supplemental_bundles, question, intent)
+    if view.notes:
+        answer = f"{view.display_name}: {' '.join(view.notes)}"
+        return _append_supplemental_context(answer, primary_bundles, supplemental_bundles, question, intent)
+    answer = f"{view.display_name}: No current claims."
+    return _append_supplemental_context(answer, primary_bundles, supplemental_bundles, question, intent)
+
+
+def collect_thread_sources(
+    view: ThreadView,
+    question: str,
+    intent: str,
+    primary_bundles: list[FactBundle] | None = None,
+    supplemental_bundles: list[FactBundle] | None = None,
+) -> list[dict[str, Any]]:
+    primary_bundles = primary_bundles or []
+    supplemental_bundles = supplemental_bundles or []
+    collected: list[dict[str, Any]] = []
+    claims = _prioritized_current_claims(view) if intent != "changes" else view.history[-6:]
+    seen: set[tuple[str, str | None, str | None]] = set()
+    if view.thread_type == "person" and intent != "changes":
+        person_claims = _sorted_person_claims(
+            [claim for claim in view.current_claims if claim.get("claim_type") == "person_context"]
+        )
+        for claim in person_claims:
+            for source in claim.get("source_refs", []):
+                key = (
+                    str(source.get("source_id")),
+                    str(source.get("timestamp")),
+                    str(source.get("evidence")),
+                )
+                if key in seen:
+                    continue
+                seen.add(key)
+                collected.append(source)
+    for claim in claims:
+        for source in claim.get("source_refs", []):
+            key = (
+                str(source.get("source_id")),
+                str(source.get("timestamp")),
+                str(source.get("evidence")),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            collected.append(source)
+    if (collected and not supplemental_bundles) or intent == "changes":
+        return collected
+
+    for claim in reversed(view.history):
+        for source in claim.get("source_refs", []):
+            key = (
+                str(source.get("source_id")),
+                str(source.get("timestamp")),
+                str(source.get("evidence")),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            collected.append(source)
+            if len(collected) >= 3:
+                return _extend_with_context_sources(
+                    collected,
+                    seen,
+                    primary_bundles,
+                    supplemental_bundles,
+                    question,
+                    intent,
+                )
+    return _extend_with_context_sources(
+        collected,
+        seen,
+        primary_bundles,
+        supplemental_bundles,
+        question,
+        intent,
+    )
+
+
+def _render_sparse_thread_state_answer(
+    view: ThreadView,
+    current: list[dict[str, Any]],
+    primary_bundles: list[FactBundle],
+    supplemental_bundles: list[FactBundle],
+    question: str,
+) -> str:
+    thread_summary = next(
+        (str(claim.get("text") or "").strip() for claim in current if claim.get("claim_type") == "topic_summary"),
+        "",
+    )
+    broader_context = next(
+        (
+            bundle.source_document.summary.strip()
+            for bundle in reversed(primary_bundles)
+            if bundle.source_document.summary.strip()
+        ),
+        "",
+    )
+    related_signals = _same_source_related_claims(primary_bundles, view, limit=3)
+
+    fragments: list[str] = []
+    if thread_summary:
+        fragments.append(f"{view.display_name}: {thread_summary}")
+    else:
+        fragments.append(f"{view.display_name}: No direct thread-local state was extracted")
+
+    if broader_context and _normalize(broader_context) != _normalize(thread_summary):
+        fragments.append(f"In the same source, the broader context was {broader_context}")
+
+    if related_signals:
+        fragments.append(
+            "Related signals from the same source included "
+            + "; ".join(_claim_text_with_status(claim) for claim in related_signals)
+        )
+    else:
+        fragments.append(
+            "No thread-specific decisions, action items, or unresolved questions were attached to this thread"
+        )
+
+    evidence = _first_evidence_snippet(current)
+    if evidence:
+        fragments.append(f"Evidence: {evidence}")
+
+    answer = _join_sentences(fragments)
+    supplemental = _supplemental_context_snippets(primary_bundles, supplemental_bundles, question, "thread_state")
+    if supplemental:
+        supplemental = [snippet for snippet in supplemental if _normalize(snippet) not in _normalize(answer)]
+    if supplemental:
+        answer = _join_sentences([answer, "Additional source-local context: " + "; ".join(supplemental[:3])])
+    return answer
+
+
+def _render_person_thread_answer(
+    view: ThreadView,
+    primary_bundles: list[FactBundle],
+    supplemental_bundles: list[FactBundle],
+    question: str,
+) -> str:
+    current = [claim for claim in view.current_claims if claim.get("claim_type") == "person_context"]
+    if not current:
+        answer = f"{view.display_name}: No person-specific context has been extracted yet."
+        return _append_supplemental_context(answer, primary_bundles, supplemental_bundles, question, "thread_state")
+
+    sorted_current = _sorted_person_claims(current)
+    role_attributes = _person_role_attributes(sorted_current)
+    role_summaries = [_render_person_role_summary(attribute) for attribute in role_attributes]
+    primary_statement = role_summaries[0] if role_summaries else sorted_current[0]["text"]
+    additional = [
+        _render_person_claim_for_context(claim)
+        for claim in sorted_current
+        if _normalize(_render_person_claim_for_context(claim)) != _normalize(primary_statement)
+    ]
+    fragments = [f"{view.display_name}: {primary_statement}"]
+    if additional:
+        fragments.append("Additional context: " + "; ".join(additional[:2]))
+    answer = _join_sentences(fragments)
+    supplemental = _supplemental_context_snippets(primary_bundles, supplemental_bundles, question, "thread_state")
+    if supplemental:
+        supplemental = [snippet for snippet in supplemental if _normalize(snippet) not in _normalize(answer)]
+    if supplemental:
+        answer = _join_sentences([answer, "Additional source-local context: " + "; ".join(supplemental[:2])])
+    return answer
+
+
+def _build_person_context_payload(
+    view: ThreadView,
+    primary_bundles: list[FactBundle],
+    supplemental_bundles: list[FactBundle],
+    question: str,
+) -> dict[str, Any]:
+    current = [claim for claim in view.current_claims if claim.get("claim_type") == "person_context"]
+    sorted_current = _sorted_person_claims(current)
+    role_attributes = _person_role_attributes(sorted_current)
+    role_signals = [_render_person_role_summary(attribute) for attribute in role_attributes]
+    relationship_attributes = _person_relationship_attributes(sorted_current)
+    relationship_signals = [_clean_text(attribute.get("summary")) for attribute in relationship_attributes]
+    extraction_status = _person_extraction_status(primary_bundles)
+    broader_context = [
+        _render_person_claim_for_context(claim)
+        for claim in sorted_current
+        if str((claim.get("metadata") or {}).get("source_kind") or "") in {"source_summary", "topic_summary"}
+    ]
+    evidence = collect_thread_sources(view, question, "thread_state", primary_bundles, supplemental_bundles)
+    authority_events = _person_authority_events(sorted_current)
+    authority_signals: list[str] = []
+    for claim in sorted_current:
+        metadata = claim.get("metadata") or {}
+        source_kind = str(metadata.get("source_kind") or "")
+        if source_kind == "person_authority":
+            authority_kind = str(metadata.get("authority_kind") or "authority_signal")
+            authority_signals.append(f"{authority_kind}: {_render_person_claim_for_context(claim)}")
+        elif source_kind == "decision":
+            authority_signals.append(f"Decision-linked mention: {_render_person_claim_for_context(claim)}")
+        elif source_kind == "action_item":
+            authority_signals.append(f"Action-item linkage: {_render_person_claim_for_context(claim)}")
+    return {
+        "entity_type": "person",
+        "display_name": view.display_name,
+        "query_intent": "thread_state",
+        "direct_state": _dedupe_texts(
+            role_signals[:2] + relationship_signals[:2] + [_render_person_claim_for_context(claim) for claim in sorted_current[:3]]
+        ),
+        "role_attributes": role_attributes[:4],
+        "relationship_attributes": relationship_attributes[:6],
+        "relationship_extraction": extraction_status,
+        "broader_context": _dedupe_texts(broader_context[:3]),
+        "authority_signals": _dedupe_texts(authority_signals[:4]),
+        "authority_events": authority_events[:6],
+        "evidence": evidence[:6],
+    }
+
+
+def _person_role_attributes(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    attributes: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for claim in claims:
+        metadata = claim.get("metadata") or {}
+        if str(metadata.get("source_kind") or "") != "person_role":
+            continue
+        title = _humanize_role_title(_clean_text(metadata.get("role_title")))
+        organization = _clean_text(metadata.get("organization"))
+        authority_level = _clean_text(metadata.get("authority_level"))
+        normalized_key = _normalize("||".join([title, organization, authority_level, str(claim.get("text") or "")]))
+        if not normalized_key or normalized_key in seen:
+            continue
+        seen.add(normalized_key)
+        attributes.append(
+            {
+                "title": title or None,
+                "organization": organization or None,
+                "authority_level": authority_level or None,
+                "summary": _render_person_role_from_metadata(metadata, claim.get("text")),
+                "supporting_text": _clean_text(claim.get("text")) or None,
+            }
+        )
+    return attributes
+
+
+def _render_person_role_summary(attribute: dict[str, Any]) -> str:
+    return _clean_text(attribute.get("summary")) or _clean_text(attribute.get("supporting_text"))
+
+
+def _person_authority_events(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    events: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for claim in claims:
+        metadata = claim.get("metadata") or {}
+        source_kind = str(metadata.get("source_kind") or "")
+        if source_kind not in {"person_authority", "decision", "action_item"}:
+            continue
+        summary = _render_person_claim_for_context(claim)
+        kind = str(metadata.get("authority_kind") or source_kind)
+        key = _normalize(f"{kind}||{summary}")
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        first_source = next(iter(claim.get("source_refs") or []), {})
+        events.append(
+            {
+                "kind": kind,
+                "summary": summary,
+                "status": claim.get("status"),
+                "owner": claim.get("owner"),
+                "timestamp": first_source.get("timestamp"),
+                "speaker": first_source.get("speaker"),
+            }
+        )
+    return events
+
+
+def _person_extraction_status(primary_bundles: list[FactBundle]) -> dict[str, Any]:
+    statuses: list[dict[str, Any]] = []
+    for bundle in primary_bundles:
+        status = bundle.source_document.metadata.get("relationship_extraction")
+        if isinstance(status, dict):
+            statuses.append(status)
+    if not statuses:
+        return {}
+    attempted = any(bool(status.get("attempted")) for status in statuses)
+    backend_configured = any(bool(status.get("backend_configured")) for status in statuses)
+    success = any(bool(status.get("success")) for status in statuses)
+    extracted_count = sum(int(status.get("extracted_count") or 0) for status in statuses)
+    reasons = [str(status.get("reason") or "") for status in statuses if str(status.get("reason") or "")]
+    result = {
+        "attempted": attempted,
+        "backend_configured": backend_configured,
+        "success": success,
+        "extracted_count": extracted_count,
+    }
+    if reasons:
+        result["reasons"] = _dedupe_texts(reasons)
+    return result
+
+
+def _person_relationship_attributes(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    attributes: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for claim in claims:
+        metadata = claim.get("metadata") or {}
+        if str(metadata.get("source_kind") or "") != "person_relationship":
+            continue
+        related_person = _clean_text(metadata.get("related_person"))
+        relationship_type = _clean_text(metadata.get("relationship_type"))
+        summary = _render_person_relationship_from_metadata(metadata, claim.get("text"))
+        key = _normalize(f"{related_person}||{relationship_type}||{summary}")
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        attributes.append(
+            {
+                "related_person": related_person or None,
+                "relationship_type": relationship_type or None,
+                "summary": summary,
+                "supporting_text": _clean_text(claim.get("text")) or None,
+            }
+        )
+    return attributes
+
+
+def _render_person_claim_for_context(claim: dict[str, Any]) -> str:
+    metadata = claim.get("metadata") or {}
+    if str(metadata.get("source_kind") or "") == "person_role":
+        return _render_person_role_from_metadata(metadata, claim.get("text"))
+    if str(metadata.get("source_kind") or "") == "person_relationship":
+        return _render_person_relationship_from_metadata(metadata, claim.get("text"))
+    return _clean_text(claim.get("text"))
+
+
+def _render_person_role_from_metadata(metadata: dict[str, Any], fallback_text: Any) -> str:
+    title = _humanize_role_title(_clean_text(metadata.get("role_title")))
+    organization = _clean_text(metadata.get("organization"))
+    authority_level = _clean_text(metadata.get("authority_level")).replace("_", " ")
+    if title and organization:
+        summary = f"{title} at {organization}"
+    elif title:
+        summary = title
+    else:
+        summary = _clean_text(fallback_text)
+    if authority_level and authority_level not in _normalize(summary):
+        return f"{summary} ({authority_level})"
+    return summary
+
+
+def _render_person_relationship_from_metadata(metadata: dict[str, Any], fallback_text: Any) -> str:
+    related_person = _clean_text(metadata.get("related_person"))
+    relationship_type = _clean_text(metadata.get("relationship_type"))
+    if relationship_type == "collaborator" and related_person:
+        return f"Has worked closely with {related_person}."
+    if relationship_type == "hired_by" and related_person:
+        return f"Was hired by {related_person}."
+    if relationship_type == "mentor" and related_person:
+        return f"Describes {related_person} as a mentor."
+    if relationship_type == "friend" and related_person:
+        return f"Describes {related_person} as a friend."
+    return _clean_text(fallback_text)
+
+
+def _humanize_role_title(value: str) -> str:
+    if not value:
+        return ""
+    acronym_map = {
+        "vp": "VP",
+        "cto": "CTO",
+        "ceo": "CEO",
+        "cfo": "CFO",
+        "coo": "COO",
+    }
+    lowercase_words = {"of", "and", "at", "for", "to", "in"}
+    words = []
+    for index, word in enumerate(value.split()):
+        normalized = word.casefold()
+        if normalized in acronym_map:
+            words.append(acronym_map[normalized])
+        elif index > 0 and normalized in lowercase_words:
+            words.append(normalized)
+        else:
+            words.append(word.capitalize())
+    return " ".join(words)
+
+
+def select_source_bundles(
+    bundles: list[FactBundle],
+    question: str,
+    intent: str,
+) -> list[FactBundle]:
+    if not bundles:
+        return []
+
+    if query_mode() == "semantic":
+        selected = _semantic_select_source_bundles(bundles, question, intent).get("selected", [])
+        if selected:
+            return selected
+
+    normalized_question = _normalize(question)
+    scores: list[tuple[int, FactBundle]] = []
+    for bundle in bundles:
+        score = _bundle_match_score(bundle, normalized_question)
+        if score > 0:
+            scores.append((score, bundle))
+    scores.sort(key=lambda item: (item[0], item[1].source_document.source_id), reverse=True)
+    return [bundle for _, bundle in scores[:3]]
+
+
+def render_source_bundle_answer(bundles: list[FactBundle], question: str, intent: str) -> str:
+    if not bundles:
+        return "No matching source-local facts found."
+
+    relevant = _collect_relevant_bundle_claims(bundles, question, intent)
+    source_ids = [bundle.source_document.source_id for bundle in bundles]
+    source_label = ", ".join(source_ids)
+    if intent == "changes":
+        if relevant:
+            return (
+                f"No stable thread view matched yet. Source-local changes from {source_label}: "
+                + "; ".join(_claim_text_with_status(claim) for claim in relevant[:6])
+                + "."
+            )
+        return f"No stable thread view matched yet. No material source-local changes were found in {source_label}."
+
+    if intent == "decisions":
+        if relevant:
+            return (
+                f"No stable thread view matched yet. Source-local decisions from {source_label}: "
+                + "; ".join(_claim_text_with_status(claim) for claim in relevant[:6])
+                + "."
+            )
+        return f"No stable thread view matched yet. No source-local decisions were found in {source_label}."
+
+    if intent == "action_items":
+        if relevant:
+            return (
+                f"No stable thread view matched yet. Source-local action items from {source_label}: "
+                + "; ".join(_claim_text_with_status(claim) for claim in relevant[:6])
+                + "."
+            )
+        return f"No stable thread view matched yet. No source-local action items were found in {source_label}."
+
+    if intent == "open_questions":
+        if relevant:
+            return (
+                f"No stable thread view matched yet. Source-local open questions from {source_label}: "
+                + "; ".join(_claim_text_with_status(claim) for claim in relevant[:6])
+                + "."
+            )
+        return f"No stable thread view matched yet. No source-local open questions were found in {source_label}."
+
+    latest_summary = next(
+        (bundle.source_document.summary.strip() for bundle in reversed(bundles) if bundle.source_document.summary.strip()),
+        "",
+    )
+    if relevant:
+        details = "; ".join(_claim_text_with_status(claim) for claim in relevant[:4])
+        if latest_summary:
+            return (
+                f"No stable thread view matched yet. Source-local context from {source_label}: "
+                f"{latest_summary} Current facts: {details}."
+            )
+        return (
+            f"No stable thread view matched yet. Source-local context from {source_label}: "
+            + details
+            + "."
+        )
+    if latest_summary:
+        return f"No stable thread view matched yet. Source-local context from {source_label}: {latest_summary}"
+    return f"No stable thread view matched yet. No source-local context was found in {source_label}."
+
+
+def collect_source_bundle_sources(bundles: list[FactBundle], question: str, intent: str) -> list[dict[str, Any]]:
+    collected: list[dict[str, Any]] = []
+    seen: set[tuple[str, str | None, str | None]] = set()
+    for claim in _collect_relevant_bundle_claims(bundles, question, intent):
+        for source in claim.source_refs:
+            source_dict = source.to_dict()
+            key = (
+                str(source_dict.get("source_id")),
+                str(source_dict.get("timestamp")),
+                str(source_dict.get("evidence")),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            collected.append(source_dict)
+    return collected
+
+
+def _thread_match_rank(view: ThreadView, normalized_question: str, intent: str) -> int:
+    display = _normalize(view.display_name)
+    if not display:
+        return -1
+    if not _thread_supports_intent(view, intent):
+        return -1
+    if normalized_question == display:
+        return 4
+    if display in normalized_question:
+        return 3
+    display_tokens = set(display.split())
+    question_tokens = set(normalized_question.split())
+    if display_tokens and display_tokens.issubset(question_tokens):
+        return 2
+    if view.thread_type == "source_local_fallback":
+        return -1
+    return -1
+
+
+def _semantic_select_threads(
+    views: list[ThreadView],
+    question: str,
+    intent: str,
+    limit: int = 3,
+    vector_index: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    candidates = [
+        view
+        for view in views
+        if view.thread_type != "source_local_fallback" and _thread_supports_intent(view, intent)
+    ]
+    diagnostics = {
+        "candidate_count_before": len(candidates),
+        "candidate_count_after": len(candidates),
+        "vector_used": False,
+        "vector_hit_count": 0,
+        "cache_hit": False,
+    }
+    if not candidates:
+        return {"selected": [], "diagnostics": diagnostics}
+    cache_candidates = [
+        {
+            "id": view.thread_id,
+            "name": view.display_name,
+            "type": view.thread_type,
+            "current": [claim.get("text") for claim in view.current_claims[:4]],
+            "history": [claim.get("text") for claim in view.history[:6]],
+        }
+        for view in candidates
+    ]
+    cache_key = _semantic_cache_key(
+        kind="thread",
+        question=question,
+        intent=intent,
+        candidates=cache_candidates,
+    )
+    cached = _load_semantic_cache(cache_key)
+    if cached is not None:
+        candidate_map = {view.thread_id: view for view in candidates}
+        selected = _cached_thread_selection(cached, candidate_map, intent, limit)
+        if _thread_cache_entry_is_safe(cached, question, selected):
+            diagnostics["cache_hit"] = True
+            diagnostics["selected_count"] = len(selected)
+            return {"selected": selected, "diagnostics": diagnostics}
+    if vector_index:
+        try:
+            vector_hits = search_vector_index(
+                vector_index,
+                question=question,
+                kind="thread",
+                limit=max(limit + 1, 4),
+                min_score=0.25,
+            )
+            allowed_ids = {item["ref_id"] for item in vector_hits}
+            diagnostics["vector_used"] = True
+            diagnostics["vector_hit_count"] = len(vector_hits)
+        except RuntimeError:
+            allowed_ids = set()
+        narrowed = [view for view in candidates if view.thread_id in allowed_ids]
+        if narrowed:
+            candidates = narrowed
+        diagnostics["candidate_count_after"] = len(candidates)
+
+    payload = [
+        {
+            "thread_id": view.thread_id,
+            "display_name": view.display_name,
+            "thread_type": view.thread_type,
+            "notes": list(view.notes[:2]),
+            "current_claim_texts": [claim.get("text") for claim in view.current_claims[:4]],
+            "history_claim_texts": [claim.get("text") for claim in view.history[:6]],
+        }
+        for view in candidates
+    ]
+
+    try:
+        response = call_json_llm(
+            system_prompt=(
+                "Select the most relevant existing communication thread views for the user's question. "
+                "Prefer no match over a weak match. Only use the candidate thread ids provided. "
+                "Return JSON with keys: thread_ids (array), confidence (low|medium|high), rationale."
+            ),
+            user_prompt=json.dumps(
+                {
+                    "question": question,
+                    "candidates": payload,
+                },
+                indent=2,
+                ensure_ascii=False,
+            ),
+        )
+    except RuntimeError:
+        return {"selected": [], "diagnostics": diagnostics}
+
+    confidence = _normalize(response.get("confidence"))
+    _write_semantic_cache(
+        cache_key,
+        {
+            "thread_ids": list(response.get("thread_ids", [])),
+            "confidence": response.get("confidence"),
+            "rationale": response.get("rationale"),
+            "query_terms": _meaningful_terms(_normalize(question)),
+        },
+    )
+    if confidence not in {"high", "medium"}:
+        return {"selected": [], "diagnostics": diagnostics}
+
+    candidate_map = {view.thread_id: view for view in candidates}
+    selected: list[ThreadView] = []
+    for thread_id in response.get("thread_ids", []):
+        view = candidate_map.get(str(thread_id))
+        if not view:
+            continue
+        if not _thread_supports_intent(view, intent):
+            continue
+        selected.append(view)
+        if len(selected) >= limit:
+            break
+    diagnostics["selected_count"] = len(selected)
+    return {"selected": selected, "diagnostics": diagnostics}
+
+
+def _semantic_select_source_bundles(
+    bundles: list[FactBundle],
+    question: str,
+    intent: str,
+    vector_index: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    candidates = list(bundles)
+    diagnostics = {
+        "candidate_count_before": len(candidates),
+        "candidate_count_after": len(candidates),
+        "vector_used": False,
+        "vector_hit_count": 0,
+        "cache_hit": False,
+    }
+    cache_candidates = [
+        {
+            "id": bundle.source_document.source_id,
+            "summary": bundle.source_document.summary,
+            "claims": [
+                {
+                    "claim_type": claim.claim_type,
+                    "text": claim.text,
+                    "status": claim.status,
+                    "topic_hint": claim.topic_hint,
+                }
+                for claim in bundle.claims[:12]
+            ],
+        }
+        for bundle in candidates
+    ]
+    cache_key = _semantic_cache_key(
+        kind="source",
+        question=question,
+        intent=intent,
+        candidates=cache_candidates,
+    )
+    cached = _load_semantic_cache(cache_key)
+    if cached is not None:
+        bundle_map = {bundle.source_document.source_id: bundle for bundle in candidates}
+        selected = _cached_source_selection(cached, bundle_map, intent, 3)
+        if _source_cache_entry_is_safe(cached, question, selected):
+            diagnostics["cache_hit"] = True
+            diagnostics["selected_count"] = len(selected)
+            return {"selected": selected, "diagnostics": diagnostics}
+    if vector_index:
+        try:
+            vector_hits = search_vector_index(
+                vector_index,
+                question=question,
+                kind="source",
+                limit=4,
+                min_score=0.2,
+            )
+            allowed_ids = {item["ref_id"] for item in vector_hits}
+            diagnostics["vector_used"] = True
+            diagnostics["vector_hit_count"] = len(vector_hits)
+        except RuntimeError:
+            allowed_ids = set()
+        narrowed = [bundle for bundle in bundles if bundle.source_document.source_id in allowed_ids]
+        if narrowed:
+            candidates = narrowed
+        diagnostics["candidate_count_after"] = len(candidates)
+
+    payload = [
+        {
+            "source_id": bundle.source_document.source_id,
+            "summary": bundle.source_document.summary,
+            "participants": list(bundle.source_document.participants),
+            "claims": [
+                {
+                    "claim_type": claim.claim_type,
+                    "text": claim.text,
+                    "status": claim.status,
+                    "topic_hint": claim.topic_hint,
+                }
+                for claim in bundle.claims[:12]
+            ],
+        }
+        for bundle in candidates
+    ]
+
+    try:
+        response = call_json_llm(
+            system_prompt=(
+                "Choose up to three most relevant source documents for the user's question when no stable thread view matched. "
+                "Prefer no match over a weak match. Only use the provided source ids. "
+                "Return JSON with keys: source_ids (array), confidence (low|medium|high), rationale."
+            ),
+            user_prompt=json.dumps(
+                {
+                    "question": question,
+                    "intent": intent,
+                    "sources": payload,
+                },
+                indent=2,
+                ensure_ascii=False,
+            ),
+        )
+    except RuntimeError:
+        return {"selected": [], "diagnostics": diagnostics}
+
+    confidence = _normalize(response.get("confidence"))
+    _write_semantic_cache(
+        cache_key,
+        {
+            "source_ids": list(response.get("source_ids", [])),
+            "confidence": response.get("confidence"),
+            "rationale": response.get("rationale"),
+            "query_terms": _meaningful_terms(_normalize(question)),
+        },
+    )
+    if confidence not in {"high", "medium"}:
+        return {"selected": [], "diagnostics": diagnostics}
+
+    bundle_map = {bundle.source_document.source_id: bundle for bundle in candidates}
+    selected: list[FactBundle] = []
+    for source_id in response.get("source_ids", []):
+        bundle = bundle_map.get(str(source_id))
+        if not bundle or not _bundle_claims_for_intent(bundle, intent):
+            continue
+        selected.append(bundle)
+        if len(selected) >= 3:
+            break
+    diagnostics["selected_count"] = len(selected)
+    return {"selected": selected, "diagnostics": diagnostics}
+
+
+def _bundle_match_score(bundle: FactBundle, normalized_question: str) -> int:
+    summary = _normalize(bundle.source_document.summary)
+    if normalized_question and summary and normalized_question in summary:
+        return 3
+
+    question_terms = _meaningful_terms(normalized_question)
+    if not question_terms:
+        return 0
+
+    claim_text = " ".join(_normalize(claim.text) for claim in bundle.claims)
+    turn_text = " ".join(_normalize(turn.text) for turn in bundle.turns)
+    matched = sum(1 for term in question_terms if term in claim_text or term in summary or term in turn_text)
+    return matched
+
+
+def _bundle_claims_for_intent(bundle: FactBundle, intent: str) -> list[Any]:
+    if intent == "decisions":
+        return [claim for claim in bundle.claims if claim.claim_type == "decision" and claim.status != "superseded"]
+    if intent == "action_items":
+        return [claim for claim in bundle.claims if claim.claim_type == "action_item" and claim.status in {None, "open", "blocked"}]
+    if intent == "open_questions":
+        return [claim for claim in bundle.claims if claim.claim_type == "open_question" and claim.status in {None, "open"}]
+    if intent == "changes":
+        return [claim for claim in bundle.claims if claim.claim_type in {"decision", "action_item", "open_question", "topic_summary"}]
+
+    relevant = [claim for claim in bundle.claims if claim.claim_type in {"topic_summary", "decision", "action_item", "open_question"}]
+    if relevant:
+        return relevant
+    return [claim for claim in bundle.claims if claim.claim_type == "source_summary"]
+
+
+def _collect_relevant_bundle_claims(bundles: list[FactBundle], question: str, intent: str) -> list[Any]:
+    question_terms = set(_meaningful_terms(_normalize(question)))
+    scored: list[tuple[int, int, Any]] = []
+    total = len(bundles)
+    for reverse_index, bundle in enumerate(reversed(bundles)):
+        bundle_rank = total - reverse_index
+        for claim in _bundle_claims_for_intent(bundle, intent):
+            claim_terms = set(
+                _meaningful_terms(
+                    " ".join(
+                        [
+                            getattr(claim, "text", ""),
+                            getattr(claim, "topic_hint", "") or "",
+                            str(getattr(claim, "metadata", {}).get("topic_name") or ""),
+                            str(getattr(claim, "metadata", {}).get("resolution_note") or ""),
+                        ]
+                    )
+                )
+            )
+            overlap = len(question_terms & claim_terms)
+            claim_type = getattr(claim, "claim_type", "")
+            type_bonus = 2 if claim_type in {"decision", "action_item", "open_question"} else 1
+            scored.append((overlap * 10 + type_bonus, bundle_rank, claim))
+
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    collected: list[Any] = []
+    seen: set[str] = set()
+    positive_matches = [item for item in scored if item[0] > 1]
+    pool = positive_matches if positive_matches else scored
+    for _, _, claim in pool:
+        fact_id = getattr(claim, "fact_id", None)
+        if fact_id and fact_id in seen:
+            continue
+        if fact_id:
+            seen.add(fact_id)
+        collected.append(claim)
+        if len(collected) >= 8:
+            break
+    return collected
+
+
+def _collect_query_matched_bundle_claims(bundles: list[FactBundle], question: str, intent: str) -> list[Any]:
+    question_terms = set(_meaningful_terms(_normalize(question)))
+    scored: list[tuple[int, int, Any]] = []
+    total = len(bundles)
+    for reverse_index, bundle in enumerate(reversed(bundles)):
+        bundle_rank = total - reverse_index
+        for claim in _bundle_claims_for_intent(bundle, intent):
+            claim_terms = set(
+                _meaningful_terms(
+                    " ".join(
+                        [
+                            getattr(claim, "text", ""),
+                            getattr(claim, "topic_hint", "") or "",
+                            str(getattr(claim, "metadata", {}).get("topic_name") or ""),
+                            str(getattr(claim, "metadata", {}).get("resolution_note") or ""),
+                        ]
+                    )
+                )
+            )
+            overlap = len(question_terms & claim_terms)
+            if overlap <= 0:
+                continue
+            claim_type = getattr(claim, "claim_type", "")
+            type_bonus = 2 if claim_type in {"decision", "action_item", "open_question"} else 1
+            scored.append((overlap * 10 + type_bonus, bundle_rank, claim))
+
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    collected: list[Any] = []
+    seen: set[str] = set()
+    for _, _, claim in scored:
+        fact_id = getattr(claim, "fact_id", None)
+        if fact_id and fact_id in seen:
+            continue
+        if fact_id:
+            seen.add(fact_id)
+        collected.append(claim)
+        if len(collected) >= 6:
+            break
+    return collected
+
+
+def _thread_supports_intent(view: ThreadView, intent: str) -> bool:
+    if intent == "decisions":
+        return any(claim.get("claim_type") == "decision" for claim in view.current_claims + view.history)
+    if intent == "action_items":
+        return any(claim.get("claim_type") == "action_item" for claim in view.current_claims + view.history)
+    if intent == "open_questions":
+        return any(claim.get("claim_type") == "open_question" for claim in view.current_claims + view.history)
+    if intent == "changes":
+        return bool(view.history)
+    return bool(view.current_claims or view.history or view.notes)
+
+
+def _bundles_for_view(bundles: list[FactBundle], view: ThreadView) -> list[FactBundle]:
+    source_ids = set(view.source_ids)
+    return [bundle for bundle in bundles if bundle.source_document.source_id in source_ids]
+
+
+def _thread_has_current_support(view: ThreadView, intent: str) -> bool:
+    if intent == "changes":
+        return bool(view.history)
+    if intent == "decisions":
+        return any(claim.get("claim_type") == "decision" for claim in view.current_claims)
+    if intent == "action_items":
+        return any(claim.get("claim_type") == "action_item" for claim in view.current_claims)
+    if intent == "open_questions":
+        return any(claim.get("claim_type") == "open_question" for claim in view.current_claims)
+    return bool(view.current_claims)
+
+
+def _thread_has_sources(view: ThreadView, intent: str) -> bool:
+    claims = view.current_claims if intent != "changes" else view.history
+    return any(claim.get("source_refs") for claim in claims)
+
+
+def _bundle_has_sources(bundle: FactBundle, question: str, intent: str) -> bool:
+    if any(claim.source_refs for claim in _collect_query_matched_bundle_claims([bundle], question, intent)):
+        return True
+    return bool(_relevant_turn_snippets([bundle], question, limit=1))
+
+
+def _score_to_confidence(score: int, *, ambiguous: bool) -> str:
+    adjusted = score - (1 if ambiguous else 0)
+    if adjusted >= 6:
+        return "high"
+    if adjusted >= 3:
+        return "medium"
+    return "low"
+
+
+def _candidate_diagnostics(
+    candidates: list[dict[str, Any]],
+    *,
+    candidate_type: str,
+) -> dict[str, Any]:
+    if not candidates:
+        return {
+            "candidate_type": candidate_type,
+            "present": False,
+            "score": None,
+            "confidence": "low",
+            "gap_to_next": None,
+            "ambiguous": False,
+            "candidate_count": 0,
+        }
+
+    top = candidates[0]
+    next_score = candidates[1]["score"] if len(candidates) > 1 else None
+    gap = top["score"] - next_score if next_score is not None else top["score"]
+    ambiguous = len(candidates) > 1 and next_score is not None and next_score >= top["score"] - 1
+    diagnostics = {
+        "candidate_type": candidate_type,
+        "present": True,
+        "score": top["score"],
+        "confidence": top["confidence"],
+        "gap_to_next": gap,
+        "ambiguous": ambiguous,
+        "candidate_count": len(candidates),
+        "reasons": list(top.get("reasons", [])),
+    }
+    if candidate_type == "thread":
+        diagnostics.update(
+            {
+                "display_name": top["view"].display_name,
+                "thread_id": top["view"].thread_id,
+                "match_rank": top.get("match_rank", 0),
+                "support_bonus": top.get("support_bonus", 0),
+                "source_bonus": top.get("source_bonus", 0),
+            }
+        )
+    else:
+        diagnostics.update(
+            {
+                "source_id": top["bundle"].source_document.source_id,
+                "source_bonus": top.get("source_bonus", 0),
+            }
+        )
+    return diagnostics
+
+
+def _thread_gate_accepts(diagnostics: dict[str, Any], thresholds: dict[str, Any]) -> bool:
+    if not diagnostics.get("present"):
+        return False
+    if CONFIDENCE_RANK.get(diagnostics.get("confidence", "low"), 0) < CONFIDENCE_RANK.get(
+        str(thresholds.get("thread_min_confidence", "high")),
+        2,
+    ):
+        return False
+    if (diagnostics.get("gap_to_next") or 0) < int(thresholds.get("thread_min_gap", 1)):
+        return False
+    if thresholds.get("require_thread_support", True) and (diagnostics.get("support_bonus") or 0) <= 0:
+        return False
+    if thresholds.get("require_thread_sources", True) and (diagnostics.get("source_bonus") or 0) <= 0:
+        return False
+    return True
+
+
+def _source_gate_accepts(diagnostics: dict[str, Any], thresholds: dict[str, Any]) -> bool:
+    if not diagnostics.get("present"):
+        return False
+    if CONFIDENCE_RANK.get(diagnostics.get("confidence", "low"), 0) < CONFIDENCE_RANK.get(
+        str(thresholds.get("source_min_confidence", "high")),
+        2,
+    ):
+        return False
+    if (diagnostics.get("gap_to_next") or 0) < int(thresholds.get("source_min_gap", 1)):
+        return False
+    if thresholds.get("require_source_grounding", True) and (diagnostics.get("source_bonus") or 0) <= 0:
+        return False
+    return True
+
+
+def _exact_thread_reasons(
+    view: ThreadView,
+    rank: int,
+    support_bonus: int,
+    source_bonus: int,
+) -> list[str]:
+    reasons = [f"Exact thread match score {rank} for `{view.display_name}`."]
+    if support_bonus:
+        reasons.append("Matched thread contains current claims relevant to the requested intent.")
+    if source_bonus:
+        reasons.append("Matched thread already carries grounded source evidence.")
+    if not support_bonus:
+        reasons.append("Matched thread lacks strong current claims for the requested intent.")
+    return reasons
+
+
+def _exact_source_reasons(
+    bundle: FactBundle,
+    rank: int,
+    source_bonus: int,
+) -> list[str]:
+    reasons = [f"Exact source match score {rank} for `{bundle.source_document.source_id}`."]
+    if source_bonus:
+        reasons.append("Source bundle contains grounded evidence relevant to the question.")
+    return reasons
+
+
+def _semantic_routing_reasons(
+    exact_thread: dict[str, Any] | None,
+    exact_source: dict[str, Any] | None,
+    chosen_path: str,
+) -> list[str]:
+    reasons: list[str] = []
+    if exact_thread:
+        reasons.append(
+            f"Exact thread confidence was {exact_thread['confidence']}, so semantic escalation was allowed."
+        )
+    elif exact_source:
+        reasons.append(
+            f"No exact thread was confident enough; best exact source confidence was {exact_source['confidence']}."
+        )
+    else:
+        reasons.append("No exact candidate was strong enough, so semantic escalation was required.")
+    reasons.append(f"Semantic {chosen_path} retrieval produced the strongest available match.")
+    return reasons
+
+
+def select_supplemental_bundles(
+    bundles: list[FactBundle],
+    primary_view: ThreadView,
+    question: str,
+    intent: str,
+) -> list[FactBundle]:
+    available = [
+        bundle
+        for bundle in bundles
+        if bundle.source_document.source_id not in set(primary_view.source_ids)
+    ]
+    if not available:
+        return []
+
+    normalized_question = _normalize(question)
+    scores: list[tuple[int, FactBundle]] = []
+    for bundle in available:
+        score = _bundle_match_score(bundle, normalized_question)
+        if score <= 0:
+            continue
+        scores.append((score, bundle))
+    scores.sort(key=lambda item: (item[0], item[1].source_document.source_id), reverse=True)
+    return [bundle for _, bundle in scores[:2]]
+
+
+def _append_supplemental_context(
+    answer: str,
+    primary_bundles: list[FactBundle],
+    supplemental_bundles: list[FactBundle],
+    question: str,
+    intent: str,
+) -> str:
+    snippets = _supplemental_context_snippets(primary_bundles, supplemental_bundles, question, intent)
+    if not snippets:
+        return answer
+    if any(_normalize(snippet) and _normalize(snippet) in _normalize(answer) for snippet in snippets):
+        snippets = [snippet for snippet in snippets if _normalize(snippet) not in _normalize(answer)]
+    if not snippets:
+        return answer
+    return answer + f" Additional source-local context: {'; '.join(snippets[:4])}."
+
+
+def _supplemental_context_snippets(
+    primary_bundles: list[FactBundle],
+    supplemental_bundles: list[FactBundle],
+    question: str,
+    intent: str,
+) -> list[str]:
+    all_bundles = [*primary_bundles, *supplemental_bundles]
+    if not all_bundles:
+        return []
+    snippets: list[str] = []
+    seen: set[str] = set()
+    supplemental_claims = _collect_query_matched_bundle_claims(all_bundles, question, intent)
+    for claim in supplemental_claims[:3]:
+        text = _claim_text_with_status(claim).strip()
+        normalized = _normalize(text)
+        if not normalized or normalized in seen:
+            continue
+        seen.add(normalized)
+        snippets.append(text)
+    for turn in _relevant_turn_snippets(all_bundles, question, limit=2):
+        text = str(turn["text"]).strip()
+        normalized = _normalize(text)
+        if not normalized or normalized in seen:
+            continue
+        seen.add(normalized)
+        snippets.append(text)
+    return snippets
+
+
+def _is_sparse_thread_state(current: list[dict[str, Any]]) -> bool:
+    non_summary_claims = [claim for claim in current if claim.get("claim_type") != "topic_summary"]
+    topic_summaries = [claim for claim in current if claim.get("claim_type") == "topic_summary"]
+    return not non_summary_claims and bool(topic_summaries)
+
+
+def _same_source_related_claims(
+    bundles: list[FactBundle],
+    view: ThreadView,
+    limit: int = 3,
+) -> list[Any]:
+    thread_name = _normalize(view.display_name)
+    related: list[Any] = []
+    seen: set[str] = set()
+    for bundle in bundles:
+        for claim in bundle.claims:
+            if claim.claim_type not in {"decision", "action_item", "open_question"}:
+                continue
+            normalized_text = _normalize(claim.text)
+            if thread_name and _normalize(claim.topic_hint) == thread_name:
+                continue
+            claim_key = getattr(claim, "fact_id", None) or normalized_text
+            if not claim_key or claim_key in seen:
+                continue
+            seen.add(claim_key)
+            related.append(claim)
+            if len(related) >= limit:
+                return related
+    return related
+
+
+def _join_sentences(fragments: list[str]) -> str:
+    sentences: list[str] = []
+    seen: set[str] = set()
+    for fragment in fragments:
+        cleaned = _clean_sentence_fragment(fragment)
+        normalized = _normalize(cleaned)
+        if not cleaned or normalized in seen:
+            continue
+        seen.add(normalized)
+        sentences.append(cleaned)
+    return " ".join(sentences)
+
+
+def _clean_sentence_fragment(value: str) -> str:
+    cleaned = str(value).strip()
+    cleaned = re.sub(r"[.!?]+$", "", cleaned)
+    if not cleaned:
+        return ""
+    return f"{cleaned}."
+
+
+def _clean_text(value: Any) -> str:
+    return str(value).strip() if value is not None else ""
+
+
+def _sorted_person_claims(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(claims, key=_person_claim_priority, reverse=True)
+
+
+def _person_claim_priority(claim: dict[str, Any]) -> int:
+    metadata = claim.get("metadata") or {}
+    source_kind = str(metadata.get("source_kind") or "")
+    text = _normalize(claim.get("text"))
+    if source_kind == "person_role":
+        authority_level = str(metadata.get("authority_level") or "")
+        if authority_level == "executive":
+            return 8
+        if authority_level == "management":
+            return 7
+        if authority_level == "senior_ic":
+            return 6
+        return 5
+    if source_kind == "person_authority":
+        return 6
+    if source_kind == "person_relationship":
+        relationship_type = str(metadata.get("relationship_type") or "")
+        if relationship_type in {"hired_by", "mentor"}:
+            return 6
+        if relationship_type in {"collaborator", "friend"}:
+            return 5
+        return 4
+    if source_kind == "topic_summary" and any(
+        term in text for term in ("director", "vice president", "vp", "manager", "engineer", "lead", "role")
+    ):
+        return 5
+    if source_kind == "decision":
+        return 4
+    if source_kind == "action_item":
+        return 3
+    if source_kind == "topic_summary":
+        return 3
+    if source_kind == "source_summary":
+        return 1
+    return 0
+
+
+def _dedupe_texts(values: list[str]) -> list[str]:
+    deduped: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        normalized = _normalize(value)
+        if not normalized or normalized in seen:
+            continue
+        seen.add(normalized)
+        deduped.append(value.strip())
+    return deduped
+
+
+def _extend_with_context_sources(
+    collected: list[dict[str, Any]],
+    seen: set[tuple[str, str | None, str | None]],
+    primary_bundles: list[FactBundle],
+    supplemental_bundles: list[FactBundle],
+    question: str,
+    intent: str,
+) -> list[dict[str, Any]]:
+    all_bundles = [*primary_bundles, *supplemental_bundles]
+    for claim in _collect_query_matched_bundle_claims(all_bundles, question, intent):
+        for source in claim.source_refs:
+            source_dict = source.to_dict()
+            key = (
+                str(source_dict.get("source_id")),
+                str(source_dict.get("timestamp")),
+                str(source_dict.get("evidence")),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            collected.append(source_dict)
+            if len(collected) >= 6:
+                return collected
+    for turn in _relevant_turn_snippets(all_bundles, question, limit=3):
+        source_dict = {
+            "source_id": turn["source_id"],
+            "source_type": turn["source_type"],
+            "timestamp": turn["timestamp"],
+            "speaker": turn["speaker"],
+            "evidence": turn["text"],
+        }
+        key = (
+            str(source_dict.get("source_id")),
+            str(source_dict.get("timestamp")),
+            str(source_dict.get("evidence")),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        collected.append(source_dict)
+        if len(collected) >= 6:
+            return collected
+    for bundle in all_bundles:
+        summary = bundle.source_document.summary.strip()
+        if not summary:
+            continue
+        source_dict = {
+            "source_id": bundle.source_document.source_id,
+            "source_type": bundle.source_document.source_type,
+            "timestamp": None,
+            "speaker": None,
+            "evidence": summary,
+        }
+        key = (
+            str(source_dict.get("source_id")),
+            str(source_dict.get("timestamp")),
+            str(source_dict.get("evidence")),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        collected.append(source_dict)
+        if len(collected) >= 6:
+            return collected
+    return collected
+
+
+def _relevant_turn_snippets(
+    bundles: list[FactBundle],
+    question: str,
+    limit: int = 3,
+) -> list[dict[str, str | None]]:
+    question_terms = set(_meaningful_terms(_normalize(question)))
+    if not question_terms:
+        return []
+
+    scored: list[tuple[int, int, dict[str, str | None]]] = []
+    total = len(bundles)
+    for reverse_index, bundle in enumerate(reversed(bundles)):
+        bundle_rank = total - reverse_index
+        for turn in bundle.turns:
+            turn_terms = set(_meaningful_terms(turn.text))
+            overlap = len(question_terms & turn_terms)
+            if overlap <= 0:
+                continue
+            scored.append(
+                (
+                    overlap * 10 + 1,
+                    bundle_rank,
+                    {
+                        "source_id": turn.source_id,
+                        "source_type": turn.source_type,
+                        "timestamp": turn.timestamp,
+                        "speaker": turn.speaker,
+                        "text": turn.text,
+                    },
+                )
+            )
+
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    selected: list[dict[str, str | None]] = []
+    seen: set[tuple[str, str | None, str]] = set()
+    for _, _, item in scored:
+        key = (str(item["source_id"]), item["timestamp"], str(item["text"]))
+        if key in seen:
+            continue
+        seen.add(key)
+        selected.append(item)
+        if len(selected) >= limit:
+            break
+    return selected
+
+
+def _claim_text_with_status(claim: Any) -> str:
+    status = getattr(claim, "status", None)
+    text = getattr(claim, "text", "")
+    if status:
+        return f"{text} [{status}]"
+    return str(text)
+
+
+def _meaningful_terms(normalized_question: str) -> list[str]:
+    stop_words = {
+        "what", "is", "going", "on", "with", "the", "a", "an", "of", "for", "about", "still",
+        "open", "status", "changed", "change", "changes", "were", "was", "are", "do", "did",
+        "happened", "happen", "there", "any", "latest", "update", "updates",
+    }
+    return [term for term in normalized_question.split() if term not in stop_words]
+
+
+def _render_claim_with_status(claim: dict[str, Any]) -> str:
+    status = claim.get("status")
+    if status:
+        return f"{claim.get('text')} [{status}]"
+    return str(claim.get("text", ""))
+
+
+def _render_history_claim(claim: dict[str, Any]) -> str:
+    text = str(claim.get("text", ""))
+    claim_type = claim.get("claim_type")
+    status = claim.get("status")
+    if claim_type == "decision" and status == "made":
+        return f"New decision: {text}"
+    if claim_type == "decision" and status == "superseded":
+        return f"Superseded decision: {text}"
+    if claim_type == "action_item" and status == "open":
+        return f"New action item: {text}"
+    if claim_type == "open_question" and status == "open":
+        return f"Open question: {text}"
+    if status:
+        return f"{text} [{status}]"
+    return text
+
+
+def _prioritized_current_claims(view: ThreadView) -> list[dict[str, Any]]:
+    current = list(view.current_claims)
+    current.sort(key=lambda claim: 1 if claim.get("claim_type") == "topic_summary" else 0)
+    return current[:6]
+
+
+def _first_evidence_snippet(claims: list[dict[str, Any]]) -> str | None:
+    for claim in claims:
+        for source in claim.get("source_refs", []):
+            evidence = str(source.get("evidence") or "").strip()
+            if evidence:
+                return evidence
+    return None
+
+
+def _semantic_cache_key(
+    kind: str,
+    question: str,
+    intent: str,
+    candidates: list[dict[str, Any]],
+) -> str:
+    payload = {
+        "kind": kind,
+        "question": _normalize(question),
+        "intent": intent,
+        "candidates": candidates,
+    }
+    serialized = json.dumps(payload, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+    return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+
+def _semantic_cache_path(key: str) -> Path:
+    return Path(semantic_cache_dir()) / f"{key}.json"
+
+
+def _load_semantic_cache(key: str) -> dict[str, Any] | None:
+    path = _semantic_cache_path(key)
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _write_semantic_cache(key: str, payload: dict[str, Any]) -> None:
+    path = _semantic_cache_path(key)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        return
+
+
+def _cached_thread_selection(
+    cached: dict[str, Any],
+    candidate_map: dict[str, ThreadView],
+    intent: str,
+    limit: int,
+) -> list[ThreadView]:
+    confidence = _normalize(cached.get("confidence"))
+    if confidence not in {"high", "medium"}:
+        return []
+    selected: list[ThreadView] = []
+    for thread_id in cached.get("thread_ids", []):
+        view = candidate_map.get(str(thread_id))
+        if not view or not _thread_supports_intent(view, intent):
+            continue
+        selected.append(view)
+        if len(selected) >= limit:
+            break
+    return selected
+
+
+def _cached_source_selection(
+    cached: dict[str, Any],
+    bundle_map: dict[str, FactBundle],
+    intent: str,
+    limit: int,
+) -> list[FactBundle]:
+    confidence = _normalize(cached.get("confidence"))
+    if confidence not in {"high", "medium"}:
+        return []
+    selected: list[FactBundle] = []
+    for source_id in cached.get("source_ids", []):
+        bundle = bundle_map.get(str(source_id))
+        if not bundle or not _bundle_claims_for_intent(bundle, intent):
+            continue
+        selected.append(bundle)
+        if len(selected) >= limit:
+            break
+    return selected
+
+
+def _thread_cache_entry_is_safe(
+    cached: dict[str, Any],
+    question: str,
+    selected: list[ThreadView],
+) -> bool:
+    if not selected:
+        return False
+    if _has_clarification_signal(question):
+        return False
+    question_terms = set(_meaningful_terms(_normalize(question)))
+    cached_terms = set(cached.get("query_terms") or [])
+    if question_terms and cached_terms and question_terms != cached_terms:
+        return False
+    selected_terms = set()
+    for view in selected:
+        selected_terms.update(_meaningful_terms(_thread_cache_text(view)))
+    if question_terms and not (question_terms & selected_terms):
+        return False
+    return True
+
+
+def _source_cache_entry_is_safe(
+    cached: dict[str, Any],
+    question: str,
+    selected: list[FactBundle],
+) -> bool:
+    if not selected:
+        return False
+    if _has_clarification_signal(question):
+        return False
+    question_terms = set(_meaningful_terms(_normalize(question)))
+    cached_terms = set(cached.get("query_terms") or [])
+    if question_terms and cached_terms and question_terms != cached_terms:
+        return False
+    selected_terms = set()
+    for bundle in selected:
+        selected_terms.update(_meaningful_terms(_bundle_cache_text(bundle)))
+    if question_terms and not (question_terms & selected_terms):
+        return False
+    return True
+
+
+def _thread_cache_text(view: ThreadView) -> str:
+    parts = [view.display_name, " ".join(view.notes[:2])]
+    parts.extend(str(claim.get("text") or "") for claim in view.current_claims[:4])
+    parts.extend(str(claim.get("text") or "") for claim in view.history[:6])
+    return " ".join(part for part in parts if part)
+
+
+def _bundle_cache_text(bundle: FactBundle) -> str:
+    parts = [bundle.source_document.summary, " ".join(bundle.source_document.participants)]
+    parts.extend(claim.text for claim in bundle.claims[:12] if claim.text)
+    return " ".join(part for part in parts if part)
+
+
+def _has_clarification_signal(question: str) -> bool:
+    normalized = _normalize(question)
+    clarification_phrases = (
+        "i mean",
+        "more specifically",
+        "specifically",
+        "to clarify",
+        "clarify",
+        "actually",
+        "rather than",
+        "instead",
+        "not the",
+        "not ",
+    )
+    return any(phrase in normalized for phrase in clarification_phrases)
+
+
+def _normalize(value: Any) -> str:
+    if value is None:
+        return ""
+    cleaned = re.sub(r"[^a-z0-9\s]", " ", str(value).casefold())
+    return " ".join(cleaned.split())

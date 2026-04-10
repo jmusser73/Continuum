@@ -85,9 +85,19 @@ class RecentChange(MemorySchemaModel):
     timestamp: str | None = None
 
 
+class MemoryIdentity(MemorySchemaModel):
+    kind: str = "communication_thread"
+    canonical_name: str
+    role_hint: str | None = None
+    source_signals: list[str] = Field(default_factory=list)
+    provenance: str = "deterministic"
+    confidence: str | None = None
+
+
 class TopicMemory(MemorySchemaModel):
     topic_id: str | None = None
     topic: str
+    identity: MemoryIdentity | None = None
     topic_role: str = "domain"
     memory_status: str = "active"
     parent_topic_id: str | None = None

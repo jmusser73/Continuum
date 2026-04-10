@@ -1,0 +1,16 @@
+{
+  "default": {
+    "thread_min_confidence": "medium",
+    "thread_min_gap": 0,
+    "require_thread_support": true,
+    "require_thread_sources": true,
+    "source_min_confidence": "medium",
+    "source_min_gap": 0,
+    "require_source_grounding": false
+  },
+  "by_intent": {
+    "thread_state": {
+      "require_thread_sources": false
+    }
+  }
+}

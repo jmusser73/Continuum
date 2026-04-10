@@ -1,98 +1,21 @@
 from __future__ import annotations
 
 import difflib
-import json
-import os
 import re
-from urllib import request
-from urllib.error import URLError
 from typing import Any
 
+from llm_backend import call_json_llm
 from schemas import ActionItem, Decision, Meeting, OpenQuestion, Topic
 
 
 def call_llm(prompt: str) -> dict[str, Any]:
-    backend = os.getenv("LLM_BACKEND", "").strip().lower()
-    ollama_model = os.getenv("OLLAMA_MODEL")
-
-    if backend == "ollama" or ollama_model:
-        return _call_ollama(prompt)
-
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        raise RuntimeError(
-            "No LLM backend is configured. Set OLLAMA_MODEL for local Ollama or "
-            "OPENAI_API_KEY for OpenAI."
-        )
-
-    try:
-        from openai import OpenAI
-    except ImportError as exc:
-        raise RuntimeError(
-            "The openai package is not installed. Install it or replace call_llm()."
-        ) from exc
-
-    client = OpenAI(api_key=api_key)
-    model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
-    response = client.chat.completions.create(
-        model=model,
-        response_format={"type": "json_object"},
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "You extract durable information from meeting transcripts. "
-                    "Return valid JSON only. Do not over-extract."
-                ),
-            },
-            {"role": "user", "content": prompt},
-        ],
+    return call_json_llm(
+        system_prompt=(
+            "You extract durable information from meeting transcripts. "
+            "Return valid JSON only. Do not over-extract."
+        ),
+        user_prompt=prompt,
     )
-    content = response.choices[0].message.content
-    if not content:
-        raise RuntimeError("LLM returned an empty response.")
-    return _parse_json_response(content)
-
-
-def _call_ollama(prompt: str) -> dict[str, Any]:
-    model = os.getenv("OLLAMA_MODEL", "gemma4:31b-cloud")
-    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-    payload = {
-        "model": model,
-        "stream": False,
-        "format": "json",
-        "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "You extract durable information from meeting transcripts. "
-                    "Return valid JSON only. Do not over-extract."
-                ),
-            },
-            {"role": "user", "content": prompt},
-        ],
-        "options": {"temperature": 0},
-    }
-    body = json.dumps(payload).encode("utf-8")
-    http_request = request.Request(
-        f"{base_url}/api/chat",
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-
-    try:
-        with request.urlopen(http_request) as response:
-            raw = json.loads(response.read().decode("utf-8"))
-    except URLError as exc:
-        raise RuntimeError(
-            f"Could not reach Ollama at {base_url}. Start Ollama and try again."
-        ) from exc
-
-    content = ((raw.get("message") or {}).get("content") or "").strip()
-    if not content:
-        raise RuntimeError("Ollama returned an empty response.")
-    return _parse_json_response(content)
 
 
 def extract_meeting(
