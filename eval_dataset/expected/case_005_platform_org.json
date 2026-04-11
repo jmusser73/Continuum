@@ -1,0 +1,30 @@
+{
+  "summary": "Lena Park, Marcus Lee, and Omar Reed documented the platform org setup, including Lena's role at Kino, her reporting line to Priya Shah, her management of Marcus Lee, and the rollback checklist assignment.",
+  "topics": [
+    {
+      "name": "Platform org setup",
+      "summary": "They documented Lena's role, reporting line, and management responsibility on the platform team."
+    },
+    {
+      "name": "Migration rollback preparation",
+      "summary": "They assigned a rollback checklist update for the service migration."
+    }
+  ],
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Update the rollback checklist for the service migration.",
+      "owner": "Marcus Lee",
+      "status": "open",
+      "due_date": "Friday",
+      "timestamp": "01:05",
+      "evidence": "Lena Park: \"I assigned Marcus Lee to update the rollback checklist for the service migration, and I'll review it Friday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Lena Park",
+    "Marcus Lee",
+    "Omar Reed"
+  ]
+}

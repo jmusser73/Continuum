@@ -1,0 +1,30 @@
+{
+  "summary": "Lena Park, Marcus Lee, and Dana Chen reviewed release roles, noting that Lena approves Marcus Lee's production access requests, collaborated closely with Dana Chen on migration planning, and assigned Dana the rollout note.",
+  "topics": [
+    {
+      "name": "Release ownership",
+      "summary": "They clarified who approves production access requests for the platform team."
+    },
+    {
+      "name": "Migration coordination",
+      "summary": "Lena and Dana coordinated migration planning and the rollout note."
+    }
+  ],
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Publish the rollout note.",
+      "owner": "Dana Chen",
+      "status": "open",
+      "due_date": "Thursday",
+      "timestamp": "00:52",
+      "evidence": "Lena Park: \"I assigned Dana Chen to publish the rollout note before Thursday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Lena Park",
+    "Marcus Lee",
+    "Dana Chen"
+  ]
+}

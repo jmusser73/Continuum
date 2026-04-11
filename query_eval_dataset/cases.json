@@ -75,6 +75,52 @@
       "expected_topics": ["Hiring next steps"],
       "required_keywords": ["move jeff forward", "ryan"],
       "required_source_meetings": ["case_001_hiring"]
+    },
+    {
+      "name": "who_is_jeff_short_identity",
+      "meetings": [
+        "case_001_hiring.json"
+      ],
+      "question": "Who is Jeff?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Jeff Musser"],
+      "required_keywords": ["director of engineering", "kino"],
+      "required_source_meetings": ["case_001_hiring"]
+    },
+    {
+      "name": "who_is_dwight_short_identity",
+      "meetings": [
+        "case_001_hiring.json"
+      ],
+      "question": "Who is Dwight?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Dwight Erskine"],
+      "required_keywords": ["move jeff forward", "ryan follow up"],
+      "required_source_meetings": ["case_001_hiring"]
+    },
+    {
+      "name": "who_is_lena_identity",
+      "meetings": [
+        "case_005_platform_org.json",
+        "case_006_platform_release.json"
+      ],
+      "question": "Who is Lena?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Lena Park"],
+      "required_keywords": ["engineering manager", "reports to priya shah", "manages marcus lee"],
+      "required_source_meetings": ["case_005_platform_org", "case_006_platform_release"]
+    },
+    {
+      "name": "who_is_marcus_identity",
+      "meetings": [
+        "case_005_platform_org.json",
+        "case_006_platform_release.json"
+      ],
+      "question": "Who is Marcus?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Marcus Lee"],
+      "required_keywords": ["reports to lena park", "has work approved by lena park"],
+      "required_source_meetings": ["case_005_platform_org", "case_006_platform_release"]
     }
   ]
 }

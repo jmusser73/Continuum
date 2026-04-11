@@ -29,6 +29,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--raw-source-dir",
+        default="eval_dataset/cases",
         help="Optional directory containing raw source JSON with conversation turns.",
     )
     parser.add_argument(

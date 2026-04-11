@@ -864,13 +864,38 @@ def _render_person_thread_answer(
     sorted_current = _sorted_person_claims(current)
     role_attributes = _person_role_attributes(sorted_current)
     role_summaries = [_render_person_role_summary(attribute) for attribute in role_attributes]
-    primary_statement = role_summaries[0] if role_summaries else sorted_current[0]["text"]
-    additional = [
-        _render_person_claim_for_context(claim)
-        for claim in sorted_current
-        if _normalize(_render_person_claim_for_context(claim)) != _normalize(primary_statement)
+    relationship_attributes = _person_relationship_attributes(sorted_current)
+    relationship_summaries = [
+        _clean_text(attribute.get("summary"))
+        for attribute in relationship_attributes
+        if _clean_text(attribute.get("summary"))
     ]
+    if role_summaries:
+        primary_statement = role_summaries[0]
+    elif relationship_summaries:
+        primary_statement = relationship_summaries[0]
+    else:
+        primary_statement = sorted_current[0]["text"]
     fragments = [f"{view.display_name}: {primary_statement}"]
+    remaining_relationship_summaries = [
+        summary for summary in relationship_summaries if _normalize(summary) != _normalize(primary_statement)
+    ]
+    if remaining_relationship_summaries:
+        fragments.append("Relationships: " + "; ".join(remaining_relationship_summaries[:3]))
+    additional = []
+    relationship_summary_keys = {
+        _normalize(_clean_text(attribute.get("summary")))
+        for attribute in relationship_attributes
+        if _clean_text(attribute.get("summary"))
+    }
+    for claim in sorted_current:
+        rendered = _render_person_claim_for_context(claim)
+        normalized_rendered = _normalize(rendered)
+        if normalized_rendered == _normalize(primary_statement):
+            continue
+        if normalized_rendered in relationship_summary_keys:
+            continue
+        additional.append(rendered)
     if additional:
         fragments.append("Additional context: " + "; ".join(additional[:2]))
     answer = _join_sentences(fragments)
@@ -1001,6 +1026,8 @@ def _person_extraction_status(primary_bundles: list[FactBundle]) -> dict[str, An
     success = any(bool(status.get("success")) for status in statuses)
     extracted_count = sum(int(status.get("extracted_count") or 0) for status in statuses)
     reasons = [str(status.get("reason") or "") for status in statuses if str(status.get("reason") or "")]
+    error_codes = [str(status.get("error_code") or "") for status in statuses if str(status.get("error_code") or "")]
+    max_attempt_count = max(int(status.get("attempt_count") or 0) for status in statuses)
     result = {
         "attempted": attempted,
         "backend_configured": backend_configured,
@@ -1009,6 +1036,12 @@ def _person_extraction_status(primary_bundles: list[FactBundle]) -> dict[str, An
     }
     if reasons:
         result["reasons"] = _dedupe_texts(reasons)
+    if error_codes:
+        result["error_codes"] = _dedupe_texts(error_codes)
+    if max_attempt_count > 0:
+        result["attempt_count"] = max_attempt_count
+    if any(bool(status.get("transient")) for status in statuses):
+        result["transient_failure"] = True
     return result
 
 
@@ -1030,6 +1063,7 @@ def _person_relationship_attributes(claims: list[dict[str, Any]]) -> list[dict[s
             {
                 "related_person": related_person or None,
                 "relationship_type": relationship_type or None,
+                "direction": _clean_text(metadata.get("relationship_direction")) or "outbound",
                 "summary": summary,
                 "supporting_text": _clean_text(claim.get("text")) or None,
             }
@@ -1064,12 +1098,33 @@ def _render_person_role_from_metadata(metadata: dict[str, Any], fallback_text: A
 def _render_person_relationship_from_metadata(metadata: dict[str, Any], fallback_text: Any) -> str:
     related_person = _clean_text(metadata.get("related_person"))
     relationship_type = _clean_text(metadata.get("relationship_type"))
+    direction = _clean_text(metadata.get("relationship_direction")) or "outbound"
     if relationship_type == "collaborator" and related_person:
         return f"Has worked closely with {related_person}."
+    if relationship_type == "hired_by" and related_person and direction == "inbound":
+        return f"Hired {related_person}."
     if relationship_type == "hired_by" and related_person:
         return f"Was hired by {related_person}."
+    if relationship_type == "mentor" and related_person and direction == "inbound":
+        return f"Mentored {related_person}."
     if relationship_type == "mentor" and related_person:
         return f"Describes {related_person} as a mentor."
+    if relationship_type == "manager_of" and related_person and direction == "inbound":
+        return f"Reports to {related_person}."
+    if relationship_type == "manager_of" and related_person:
+        return f"Manages {related_person}."
+    if relationship_type == "reports_to" and related_person and direction == "inbound":
+        return f"Manages {related_person}."
+    if relationship_type == "reports_to" and related_person:
+        return f"Reports to {related_person}."
+    if relationship_type == "approver" and related_person and direction == "inbound":
+        return f"Has work approved by {related_person}."
+    if relationship_type == "approver" and related_person:
+        return f"Approves {related_person}'s requests."
+    if relationship_type == "assigner" and related_person and direction == "inbound":
+        return f"Was assigned work by {related_person}."
+    if relationship_type == "assigner" and related_person:
+        return f"Assigned work to {related_person}."
     if relationship_type == "friend" and related_person:
         return f"Describes {related_person} as a friend."
     return _clean_text(fallback_text)
@@ -1209,13 +1264,16 @@ def _thread_match_rank(view: ThreadView, normalized_question: str, intent: str) 
         return -1
     if not _thread_supports_intent(view, intent):
         return -1
+    question_terms = set(_meaningful_terms(normalized_question))
+    display_tokens = set(display.split())
     if normalized_question == display:
         return 4
     if display in normalized_question:
         return 3
-    display_tokens = set(display.split())
     question_tokens = set(normalized_question.split())
     if display_tokens and display_tokens.issubset(question_tokens):
+        return 2
+    if view.thread_type == "person" and question_terms and question_terms.issubset(display_tokens):
         return 2
     if view.thread_type == "source_local_fallback":
         return -1
@@ -1911,7 +1969,7 @@ def _person_claim_priority(claim: dict[str, Any]) -> int:
         return 6
     if source_kind == "person_relationship":
         relationship_type = str(metadata.get("relationship_type") or "")
-        if relationship_type in {"hired_by", "mentor"}:
+        if relationship_type in {"hired_by", "mentor", "manager_of", "reports_to", "approver", "assigner"}:
             return 6
         if relationship_type in {"collaborator", "friend"}:
             return 5
@@ -2066,9 +2124,9 @@ def _claim_text_with_status(claim: Any) -> str:
 
 def _meaningful_terms(normalized_question: str) -> list[str]:
     stop_words = {
-        "what", "is", "going", "on", "with", "the", "a", "an", "of", "for", "about", "still",
+        "what", "who", "is", "going", "on", "with", "the", "a", "an", "of", "for", "about", "still",
         "open", "status", "changed", "change", "changes", "were", "was", "are", "do", "did",
-        "happened", "happen", "there", "any", "latest", "update", "updates",
+        "happened", "happen", "there", "any", "latest", "update", "updates", "tell", "me",
     }
     return [term for term in normalized_question.split() if term not in stop_words]
 

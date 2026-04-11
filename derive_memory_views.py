@@ -292,7 +292,7 @@ def _person_context_records(
             )
 
     for claim in bundle.claims:
-        if claim.claim_type in {"person_role", "person_authority", "person_relationship"}:
+        if claim.claim_type in {"person_role", "person_authority"}:
             person_name = _claim_match_key(claim.metadata.get("person_name"))
             if person_name != normalized_name:
                 continue
@@ -309,6 +309,40 @@ def _person_context_records(
                     "relationship_type": claim.metadata.get("relationship_type"),
                 },
             )
+            continue
+        if claim.claim_type == "person_relationship":
+            person_name = _claim_match_key(claim.metadata.get("person_name"))
+            related_person = _claim_match_key(claim.metadata.get("related_person"))
+            if person_name == normalized_name:
+                add_record(
+                    claim.text,
+                    [ref.to_dict() for ref in claim.source_refs],
+                    metadata={
+                        "source_kind": claim.claim_type,
+                        "relationship_direction": "outbound",
+                        "authority_level": claim.metadata.get("authority_level"),
+                        "authority_kind": claim.metadata.get("authority_kind"),
+                        "role_title": claim.metadata.get("role_title"),
+                        "organization": claim.metadata.get("organization"),
+                        "related_person": claim.metadata.get("related_person"),
+                        "relationship_type": claim.metadata.get("relationship_type"),
+                    },
+                )
+            elif related_person == normalized_name:
+                add_record(
+                    claim.text,
+                    [ref.to_dict() for ref in claim.source_refs],
+                    metadata={
+                        "source_kind": claim.claim_type,
+                        "relationship_direction": "inbound",
+                        "authority_level": claim.metadata.get("authority_level"),
+                        "authority_kind": claim.metadata.get("authority_kind"),
+                        "role_title": claim.metadata.get("role_title"),
+                        "organization": claim.metadata.get("organization"),
+                        "related_person": claim.metadata.get("person_name"),
+                        "relationship_type": claim.metadata.get("relationship_type"),
+                    },
+                )
             continue
 
         if claim.claim_type not in {"decision", "action_item", "open_question"}:

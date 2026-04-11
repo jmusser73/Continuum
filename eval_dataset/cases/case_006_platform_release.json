@@ -1,0 +1,24 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:04",
+      "speaker": "Dana Chen",
+      "message": "Lena, can you clarify the release roles?"
+    },
+    {
+      "timestamp": "00:16",
+      "speaker": "Lena Park",
+      "message": "I approve Marcus Lee's production access requests for the platform team."
+    },
+    {
+      "timestamp": "00:34",
+      "speaker": "Lena Park",
+      "message": "I worked closely with Dana Chen on the migration plan."
+    },
+    {
+      "timestamp": "00:52",
+      "speaker": "Lena Park",
+      "message": "I assigned Dana Chen to publish the rollout note before Thursday."
+    }
+  ]
+}

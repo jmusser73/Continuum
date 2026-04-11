@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from fact_schemas import ClaimFact, FactBundle, FactSourceRef, SourceDocument, SourceTurn
-from llm_backend import call_json_llm
+from llm_backend import LLMBackendError, call_json_llm
 from schemas import Meeting
 
 
@@ -459,10 +459,31 @@ def _extract_relationship_signals(
             "extracted_count": 0,
         }
 
+    participant_aliases = _participant_alias_map(participants)
+    related_person_catalog = _related_person_catalog(participants, source_turns)
+    candidate_turns = _relationship_candidate_turns(participants, source_turns)
+    if not candidate_turns:
+        return [], {
+            "attempted": False,
+            "backend_configured": True,
+            "success": False,
+            "reason": "no_candidate_turns",
+            "extracted_count": 0,
+        }
+
     transcript = "\n".join(
         f"[{turn.timestamp or 'unknown'}] {turn.speaker or 'Unknown'}: {turn.text}"
-        for turn in source_turns
+        for turn in candidate_turns
     )
+    candidate_turn_hints = [
+        {
+            "speaker": turn.speaker,
+            "timestamp": turn.timestamp,
+            "mentioned_people": _extract_named_people(turn.text, exclude_names={turn.speaker or ""}),
+            "text": turn.text,
+        }
+        for turn in candidate_turns
+    ]
     allowed_relationships = [
         "collaborator",
         "hired_by",
@@ -472,6 +493,8 @@ def _extract_relationship_signals(
         "approver",
         "assigner",
     ]
+    retry_count = _relationship_llm_retry_count()
+    timeout_seconds = _relationship_llm_timeout_seconds()
     try:
         response = call_json_llm(
             system_prompt=(
@@ -479,9 +502,17 @@ def _extract_relationship_signals(
                 "Return valid JSON only. Be conservative. Only extract relationships explicitly supported "
                 "by the source text. Do not infer friendships, trust, or hierarchy unless directly stated."
             ),
+            timeout_seconds=timeout_seconds,
+            max_retries=retry_count,
             user_prompt=f"""
 Participants:
 {json.dumps(participants, indent=2)}
+
+Participant aliases:
+{json.dumps(participant_aliases, indent=2)}
+
+Known non-participant people mentioned in transcript:
+{json.dumps(sorted(related_person_catalog), indent=2)}
 
 Allowed relationship types:
 {json.dumps(allowed_relationships)}
@@ -494,6 +525,9 @@ Relationship type guidance:
 - reports_to: the participant explicitly says they report to another person
 - approver: the participant explicitly says they approve another person's work or request
 - assigner: the participant explicitly assigns work to another person
+
+Candidate speaker turns:
+{json.dumps(candidate_turn_hints, indent=2)}
 
 Return JSON with this shape:
 {{
@@ -510,6 +544,7 @@ Return JSON with this shape:
 
 Rules:
 - `person_name` must be one of the listed participants.
+- `related_person` should match a person actually named in the transcript when possible.
 - Only emit a relationship when the transcript directly supports it.
 - `summary` must stay factual and close to the evidence.
 - `evidence_text` must match words from a single turn in the transcript.
@@ -540,13 +575,19 @@ Transcript:
 {transcript}
 """.strip(),
         )
-    except RuntimeError as exc:
+    except LLMBackendError as exc:
         return [], {
             "attempted": True,
             "backend_configured": True,
             "success": False,
-            "reason": "backend_error",
+            "reason": exc.code,
             "error": str(exc),
+            "error_code": exc.code,
+            "transient": exc.transient,
+            "timeout": exc.is_timeout,
+            "attempt_count": exc.attempt_count,
+            "max_retries": retry_count,
+            "timeout_seconds": timeout_seconds,
             "extracted_count": 0,
         }
 
@@ -557,61 +598,221 @@ Transcript:
             "backend_configured": True,
             "success": False,
             "reason": "invalid_response_shape",
+            "max_retries": retry_count,
+            "timeout_seconds": timeout_seconds,
             "extracted_count": 0,
         }
 
     validated: list[dict[str, Any]] = []
+    rejected: list[dict[str, Any]] = []
     seen: set[str] = set()
-    normalized_participants = {_normalize(name): name for name in participants}
+    participant_lookup = _person_alias_lookup(participants)
     for item in raw_relationships:
         if not isinstance(item, dict):
             continue
-        person_name = normalized_participants.get(_normalize(item.get("person_name")))
+        person_name = participant_lookup.get(_normalize(item.get("person_name")))
         related_person = _optional_text(item.get("related_person"))
         relationship_type = _optional_text(item.get("relationship_type"))
         summary = _optional_text(item.get("summary"))
         evidence_text = _optional_text(item.get("evidence_text"))
         if not person_name or not related_person or not relationship_type or not summary or not evidence_text:
+            rejected.append({"item": item, "reason": "missing_required_fields"})
             continue
         if relationship_type not in allowed_relationships:
+            rejected.append({"item": item, "reason": "invalid_relationship_type"})
             continue
-        source_ref = _match_turn_ref_for_evidence(source_id, source_type, source_turns, person_name, evidence_text)
-        if source_ref is None:
+        matched_turn = _match_turn_for_evidence(source_turns, person_name, evidence_text)
+        if matched_turn is None:
+            rejected.append({"item": item, "reason": "could_not_anchor_evidence"})
             continue
-        key = _normalize("||".join([person_name, related_person, relationship_type, summary]))
+        canonical_related_person = _canonicalize_related_person(
+            related_person=related_person,
+            source_turn=matched_turn,
+            participants=participants,
+            related_person_catalog=related_person_catalog,
+        )
+        if not canonical_related_person or _normalize(canonical_related_person) == _normalize(person_name):
+            rejected.append({"item": item, "reason": "invalid_related_person"})
+            continue
+        source_ref = FactSourceRef(
+            source_id=source_id,
+            source_type=source_type,
+            timestamp=matched_turn.timestamp,
+            speaker=matched_turn.speaker,
+            evidence=matched_turn.text,
+        )
+        key = _normalize("||".join([person_name, canonical_related_person, relationship_type]))
         if not key or key in seen:
+            rejected.append({"item": item, "reason": "duplicate"})
             continue
         seen.add(key)
         validated.append(
             {
                 "person_name": person_name,
-                "related_person": related_person,
+                "related_person": canonical_related_person,
                 "relationship_type": relationship_type,
                 "text": summary,
                 "source_ref": source_ref,
             }
         )
+    validated, suppressed = _suppress_subsumed_relationships(validated)
+    rejected.extend(suppressed)
     return validated, {
         "attempted": True,
         "backend_configured": True,
         "success": True,
         "reason": "ok",
+        "max_retries": retry_count,
+        "timeout_seconds": timeout_seconds,
+        "candidate_turn_count": len(candidate_turns),
+        "raw_relationship_count": len(raw_relationships),
+        "rejected_count": len(rejected),
+        "rejected_reasons": _dedupe_texts([str(item.get("reason") or "") for item in rejected])[:6],
         "extracted_count": len(validated),
     }
 
 
+def _relationship_candidate_turns(participants: list[str], source_turns: list[SourceTurn]) -> list[SourceTurn]:
+    participant_names = {_normalize(name) for name in participants}
+    candidate_indexes: set[int] = set()
+    for index, turn in enumerate(source_turns):
+        speaker_name = _normalize(turn.speaker)
+        if speaker_name not in participant_names:
+            continue
+        mentioned_people = _extract_named_people(turn.text, exclude_names={turn.speaker or ""})
+        if mentioned_people:
+            start = max(0, index - 1)
+            end = min(len(source_turns), index + 2)
+            candidate_indexes.update(range(start, end))
+    return [source_turns[index] for index in sorted(candidate_indexes)]
+
+
+def _extract_named_people(text: str, *, exclude_names: set[str] | None = None) -> list[str]:
+    exclude_normalized = {_normalize(name) for name in (exclude_names or set())}
+    candidates = re.findall(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\b", text)
+    blocked = {"HealthMine", "Kino", "Project Spark", "Claude", "Friday", "Tuesday"}
+    filtered: list[str] = []
+    for candidate in candidates:
+        normalized = _normalize(candidate)
+        if not normalized or normalized in exclude_normalized:
+            continue
+        if candidate in blocked:
+            continue
+        if candidate not in filtered:
+            filtered.append(candidate)
+    return filtered
+
+
+def _participant_alias_map(participants: list[str]) -> dict[str, list[str]]:
+    alias_map: dict[str, list[str]] = {}
+    for participant in participants:
+        aliases = [participant]
+        parts = [part for part in participant.split() if part]
+        if parts:
+            aliases.append(parts[0])
+        alias_map[participant] = _dedupe_texts(aliases)
+    return alias_map
+
+
+def _person_alias_lookup(names: list[str]) -> dict[str, str]:
+    lookup: dict[str, str] = {}
+    for person_name, aliases in _participant_alias_map(names).items():
+        for alias in aliases:
+            normalized = _normalize(alias)
+            if normalized and normalized not in lookup:
+                lookup[normalized] = person_name
+    return lookup
+
+
+def _related_person_catalog(participants: list[str], source_turns: list[SourceTurn]) -> set[str]:
+    participant_lookup = _person_alias_lookup(participants)
+    catalog: set[str] = set()
+    for turn in source_turns:
+        for mentioned_person in _extract_named_people(turn.text, exclude_names={turn.speaker or ""}):
+            if _normalize(mentioned_person) in participant_lookup:
+                continue
+            catalog.add(mentioned_person)
+    return catalog
+
+
 def _relationship_llm_available() -> bool:
-    backend = os.getenv("LLM_BACKEND", "").strip().lower()
+    backend = os.getenv("LLM_BACKEND", "ollama").strip().lower() or "ollama"
     return bool(os.getenv("OLLAMA_MODEL") or os.getenv("OPENAI_API_KEY") or backend == "ollama")
 
 
-def _match_turn_ref_for_evidence(
-    source_id: str,
-    source_type: str,
+def _relationship_llm_retry_count() -> int:
+    raw = os.getenv("RELATIONSHIP_LLM_MAX_RETRIES", "2").strip()
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return 2
+
+
+def _relationship_llm_timeout_seconds() -> float | None:
+    raw = os.getenv("RELATIONSHIP_LLM_TIMEOUT_SECONDS", "").strip()
+    if not raw:
+        return None
+    try:
+        return max(1.0, float(raw))
+    except ValueError:
+        return None
+
+
+def _suppress_subsumed_relationships(
+    relationships: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    specific_types = {"hired_by", "mentor", "manager_of", "reports_to", "approver", "assigner"}
+    kept: list[dict[str, Any]] = []
+    suppressed: list[dict[str, Any]] = []
+
+    for relationship in relationships:
+        if relationship.get("relationship_type") != "collaborator":
+            kept.append(relationship)
+            continue
+        source_ref = relationship.get("source_ref")
+        source_key = ""
+        if isinstance(source_ref, FactSourceRef):
+            source_key = _normalize(
+                "||".join(
+                    [
+                        relationship.get("person_name") or "",
+                        relationship.get("related_person") or "",
+                        source_ref.timestamp or "",
+                        source_ref.evidence or "",
+                    ]
+                )
+            )
+        has_more_specific_relation = any(
+            other is not relationship
+            and other.get("person_name") == relationship.get("person_name")
+            and other.get("related_person") == relationship.get("related_person")
+            and other.get("relationship_type") in specific_types
+            and _normalize(
+                "||".join(
+                    [
+                        other.get("person_name") or "",
+                        other.get("related_person") or "",
+                        ((other.get("source_ref") or FactSourceRef(source_id="", source_type="")).timestamp or ""),
+                        ((other.get("source_ref") or FactSourceRef(source_id="", source_type="")).evidence or ""),
+                    ]
+                )
+            )
+            == source_key
+            for other in relationships
+        )
+        if has_more_specific_relation:
+            suppressed.append({"item": relationship, "reason": "subsumed_by_specific_relation"})
+            continue
+        kept.append(relationship)
+
+    return kept, suppressed
+
+
+def _match_turn_for_evidence(
     source_turns: list[SourceTurn],
     person_name: str,
     evidence_text: str,
-) -> FactSourceRef | None:
+) -> SourceTurn | None:
     normalized_evidence = _normalize(evidence_text)
     normalized_person = _normalize(person_name)
     best_turn: SourceTurn | None = None
@@ -633,13 +834,35 @@ def _match_turn_ref_for_evidence(
             best_turn = turn
     if best_turn is None or best_score <= 0:
         return None
-    return FactSourceRef(
-        source_id=source_id,
-        source_type=source_type,
-        timestamp=best_turn.timestamp,
-        speaker=best_turn.speaker,
-        evidence=best_turn.text,
-    )
+    return best_turn
+
+
+def _canonicalize_related_person(
+    *,
+    related_person: str,
+    source_turn: SourceTurn,
+    participants: list[str],
+    related_person_catalog: set[str],
+) -> str | None:
+    participant_lookup = _person_alias_lookup(participants)
+    normalized_related_person = _normalize(related_person)
+    if not normalized_related_person:
+        return None
+    if normalized_related_person in participant_lookup:
+        return participant_lookup[normalized_related_person]
+
+    related_lookup = {_normalize(name): name for name in related_person_catalog}
+    if normalized_related_person in related_lookup:
+        return related_lookup[normalized_related_person]
+
+    mentioned_people = _extract_named_people(source_turn.text, exclude_names={source_turn.speaker or ""})
+    mentioned_lookup = {_normalize(name): name for name in mentioned_people}
+    if normalized_related_person in mentioned_lookup:
+        return mentioned_lookup[normalized_related_person]
+
+    if len(mentioned_people) == 1:
+        return mentioned_people[0]
+    return None
 
 
 def _extract_organization(text: str) -> str | None:
@@ -706,6 +929,18 @@ def _meaningful_terms(value: str) -> list[str]:
         "they", "team", "from", "into", "until", "back", "week", "today",
     }
     return [term for term in value.split() if term not in stop_words]
+
+
+def _dedupe_texts(values: list[str]) -> list[str]:
+    deduped: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        normalized = _normalize(value)
+        if not normalized or normalized in seen:
+            continue
+        seen.add(normalized)
+        deduped.append(value)
+    return deduped
 
 
 def _clean_text(value: Any) -> str:

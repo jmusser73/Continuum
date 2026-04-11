@@ -1,0 +1,24 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:05",
+      "speaker": "Omar Reed",
+      "message": "Lena, can you reintroduce yourself for the platform org doc?"
+    },
+    {
+      "timestamp": "00:18",
+      "speaker": "Lena Park",
+      "message": "I'm the engineering manager for Platform at Kino."
+    },
+    {
+      "timestamp": "00:33",
+      "speaker": "Lena Park",
+      "message": "I report to Priya Shah, and I manage Marcus Lee on the platform team."
+    },
+    {
+      "timestamp": "01:05",
+      "speaker": "Lena Park",
+      "message": "I assigned Marcus Lee to update the rollback checklist for the service migration, and I'll review it Friday."
+    }
+  ]
+}
