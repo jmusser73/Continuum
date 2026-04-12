@@ -40,6 +40,11 @@ def parse_args() -> argparse.Namespace:
         default="vector_index",
         help="Directory containing the optional vector index.",
     )
+    parser.add_argument(
+        "--postgres-dsn",
+        default=None,
+        help="Optional Postgres DSN. When set, facts and views are loaded from Postgres instead of files.",
+    )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("list-threads", help="List available thread views.")
@@ -58,14 +63,15 @@ def main() -> None:
         service = FactQueryService(
             views_dir=args.views_dir,
             fact_dir=args.fact_dir,
+            postgres_dsn=args.postgres_dsn,
             vector_index_dir=args.vector_index_dir,
             default_query_mode=os.getenv("FACT_QUERY_MODE", "exact"),
         )
         service.serve_forever()
         return
 
-    views = load_thread_views(args.views_dir)
-    bundles = load_fact_bundles(args.fact_dir)
+    views = load_thread_views(args.views_dir, postgres_dsn=args.postgres_dsn)
+    bundles = load_fact_bundles(args.fact_dir, postgres_dsn=args.postgres_dsn)
     vector_index = load_vector_index(args.vector_index_dir)
 
     if args.command == "list-threads":

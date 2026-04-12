@@ -2,42 +2,79 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 from pathlib import Path
 
 from fact_schemas import ClaimFact, FactBundle, ThreadView
+from postgres_store import PostgresMemoryStore
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Derive conservative memory views from append-only fact bundles."
     )
-    parser.add_argument("fact_dir", help="Directory containing fact bundle JSON files.")
+    parser.add_argument(
+        "fact_dir",
+        nargs="?",
+        help="Directory containing fact bundle JSON files. Optional when loading bundles from Postgres.",
+    )
     parser.add_argument(
         "--output-dir",
         default="memory_views",
         help="Directory to write derived thread views.",
+    )
+    parser.add_argument(
+        "--postgres-dsn",
+        default=None,
+        help="Optional Postgres DSN. When set, views are also persisted to Postgres.",
+    )
+    parser.add_argument(
+        "--init-postgres",
+        action="store_true",
+        help="Create Postgres tables before writing views.",
+    )
+    parser.add_argument(
+        "--skip-file-output",
+        action="store_true",
+        help="Do not write view JSON files when persisting to Postgres.",
     )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    fact_dir = Path(args.fact_dir)
+    postgres_dsn = args.postgres_dsn or os.getenv("FACT_MEMORY_POSTGRES_DSN", "").strip() or None
+    if args.skip_file_output and not postgres_dsn:
+        raise SystemExit("`--skip-file-output` requires `--postgres-dsn` or FACT_MEMORY_POSTGRES_DSN.")
+    if not args.fact_dir and not postgres_dsn:
+        raise SystemExit("Provide `fact_dir` or configure Postgres storage.")
+    store = PostgresMemoryStore(postgres_dsn) if postgres_dsn else None
+    if store and args.init_postgres:
+        store.ensure_schema()
     output_dir = Path(args.output_dir)
-    bundles = _load_fact_bundles(fact_dir)
+    bundles = _load_fact_bundles(Path(args.fact_dir)) if args.fact_dir else store.load_fact_bundles()
     views = derive_thread_views(bundles)
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-    for view in views:
-        path = output_dir / f"{view.thread_id}.json"
-        path.write_text(json.dumps(view.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if not args.skip_file_output:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        for view in views:
+            path = output_dir / f"{view.thread_id}.json"
+            path.write_text(json.dumps(view.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    (output_dir / "index.json").write_text(
-        json.dumps([view.to_dict() for view in views], indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    print(f"Derived {len(views)} memory view(s) into {output_dir}")
+        (output_dir / "index.json").write_text(
+            json.dumps([view.to_dict() for view in views], indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+    if store:
+        store.replace_thread_views(views)
+
+    destinations: list[str] = []
+    if not args.skip_file_output:
+        destinations.append(str(output_dir))
+    if store:
+        destinations.append("postgres")
+    print(f"Derived {len(views)} memory view(s) into {', '.join(destinations) or 'no destination'}")
 
 
 def derive_thread_views(bundles: list[FactBundle]) -> list[ThreadView]:

@@ -17,11 +17,13 @@ class FactQueryService:
         *,
         views_dir: str | Path,
         fact_dir: str | Path,
+        postgres_dsn: str | None = None,
         vector_index_dir: str | Path | None = None,
         default_query_mode: str | None = None,
     ) -> None:
         self.views_dir = Path(views_dir)
         self.fact_dir = Path(fact_dir)
+        self.postgres_dsn = postgres_dsn or os.getenv("FACT_MEMORY_POSTGRES_DSN", "").strip() or None
         self.vector_index_dir = Path(vector_index_dir) if vector_index_dir else None
         self.default_query_mode = default_query_mode or os.getenv("FACT_QUERY_MODE", "exact")
         self.views = []
@@ -31,14 +33,15 @@ class FactQueryService:
 
     def reload(self) -> dict[str, Any]:
         start = time.perf_counter()
-        self.views = load_thread_views(self.views_dir)
-        self.bundles = load_fact_bundles(self.fact_dir)
+        self.views = load_thread_views(self.views_dir, postgres_dsn=self.postgres_dsn)
+        self.bundles = load_fact_bundles(self.fact_dir, postgres_dsn=self.postgres_dsn)
         self.vector_index = self._load_vector_index()
         reload_ms = (time.perf_counter() - start) * 1000.0
         return {
             "views": len(self.views),
             "bundles": len(self.bundles),
             "vector_loaded": bool(self.vector_index),
+            "storage_backend": "postgres" if self.postgres_dsn else "files",
             "reload_ms": round(reload_ms, 3),
         }
 

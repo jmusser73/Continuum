@@ -10,6 +10,7 @@ from typing import Any
 
 from fact_schemas import FactBundle, ThreadView
 from llm_backend import call_json_llm
+from postgres_store import PostgresMemoryStore
 from vector_index import load_vector_index, search_vector_index
 
 CONFIDENCE_RANK = {"low": 0, "medium": 1, "high": 2}
@@ -37,7 +38,16 @@ DEFAULT_GATE_CONFIG: dict[str, Any] = {
 }
 
 
-def load_thread_views(views_dir: str | Path) -> list[ThreadView]:
+def load_thread_views(
+    views_dir: str | Path | None = None,
+    *,
+    postgres_dsn: str | None = None,
+) -> list[ThreadView]:
+    dsn = postgres_dsn or postgres_memory_dsn()
+    if dsn:
+        return PostgresMemoryStore(dsn).load_thread_views()
+    if views_dir is None:
+        raise ValueError("`views_dir` is required when Postgres storage is not configured.")
     directory = Path(views_dir)
     index_path = directory / "index.json"
     if index_path.is_file():
@@ -52,7 +62,16 @@ def load_thread_views(views_dir: str | Path) -> list[ThreadView]:
     return views
 
 
-def load_fact_bundles(fact_dir: str | Path) -> list[FactBundle]:
+def load_fact_bundles(
+    fact_dir: str | Path | None = None,
+    *,
+    postgres_dsn: str | None = None,
+) -> list[FactBundle]:
+    dsn = postgres_dsn or postgres_memory_dsn()
+    if dsn:
+        return PostgresMemoryStore(dsn).load_fact_bundles()
+    if fact_dir is None:
+        raise ValueError("`fact_dir` is required when Postgres storage is not configured.")
     directory = Path(fact_dir)
     bundles: list[FactBundle] = []
     for path in sorted(directory.glob("*.json")):
@@ -123,6 +142,11 @@ def vector_index_dir() -> str:
 
 def semantic_cache_dir() -> str:
     return os.getenv("FACT_QUERY_CACHE_DIR", "fact_query_cache")
+
+
+def postgres_memory_dsn() -> str | None:
+    value = os.getenv("FACT_MEMORY_POSTGRES_DSN", "").strip()
+    return value or None
 
 
 def load_query_gate_config(config_path: str | Path | None = None) -> dict[str, Any]:
