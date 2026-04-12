@@ -1275,6 +1275,12 @@ def _thread_match_rank(view: ThreadView, normalized_question: str, intent: str) 
         return 2
     if view.thread_type == "person" and question_terms and question_terms.issubset(display_tokens):
         return 2
+    thread_terms = _thread_match_terms(view)
+    overlap = len(question_terms & thread_terms)
+    if overlap >= 3:
+        return 3
+    if overlap >= 1:
+        return 1
     if view.thread_type == "source_local_fallback":
         return -1
     return -1
@@ -2127,8 +2133,39 @@ def _meaningful_terms(normalized_question: str) -> list[str]:
         "what", "who", "is", "going", "on", "with", "the", "a", "an", "of", "for", "about", "still",
         "open", "status", "changed", "change", "changes", "were", "was", "are", "do", "did",
         "happened", "happen", "there", "any", "latest", "update", "updates", "tell", "me",
+        "where", "we", "land", "on",
     }
-    return [term for term in normalized_question.split() if term not in stop_words]
+    terms: list[str] = []
+    seen: set[str] = set()
+    for term in normalized_question.split():
+        if term in stop_words:
+            continue
+        normalized_term = _normalize_term(term)
+        if not normalized_term or normalized_term in seen:
+            continue
+        seen.add(normalized_term)
+        terms.append(normalized_term)
+    return terms
+
+
+def _normalize_term(term: str) -> str:
+    normalized = str(term).strip().casefold()
+    if len(normalized) > 4 and normalized.endswith("ies"):
+        return normalized[:-3] + "y"
+    if len(normalized) > 4 and normalized.endswith("s") and not normalized.endswith("ss"):
+        return normalized[:-1]
+    return normalized
+
+
+def _thread_match_terms(view: ThreadView) -> set[str]:
+    parts = [view.display_name, " ".join(view.notes[:2])]
+    for claim in view.current_claims[:6]:
+        parts.append(str(claim.get("text") or ""))
+        parts.append(str(claim.get("topic_hint") or ""))
+    for claim in view.history[:6]:
+        parts.append(str(claim.get("text") or ""))
+        parts.append(str(claim.get("topic_hint") or ""))
+    return set(_meaningful_terms(_normalize(" ".join(parts))))
 
 
 def _render_claim_with_status(claim: dict[str, Any]) -> str:
