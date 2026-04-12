@@ -370,25 +370,6 @@ def _find_role_signals(participant: str, text_blocks: list[dict[str, Any]]) -> l
     full_name = _normalize(participant)
     first_name = full_name.split()[0] if full_name else ""
     possessive_first = f"{first_name} s" if first_name else ""
-    role_patterns = (
-        "vice president of engineering",
-        "vp of engineering",
-        "director of engineering",
-        "engineering director",
-        "engineering manager",
-        "product manager",
-        "staff engineer",
-        "senior engineer",
-        "junior engineer",
-        "software engineer",
-        "founder",
-        "cto",
-        "ceo",
-        "cfo",
-        "coo",
-        "tech lead",
-        "team lead",
-    )
     person_blocks = []
     for block in text_blocks:
         cleaned = _clean_text(block.get("text"))
@@ -413,12 +394,10 @@ def _find_role_signals(participant: str, text_blocks: list[dict[str, Any]]) -> l
     for block in person_blocks:
         cleaned = block["text"]
         normalized = block["normalized"]
-        for role in role_patterns:
-            if not re.search(rf"\b{re.escape(role)}\b", normalized):
-                continue
+        for role in _extract_role_titles(normalized):
             organization = _extract_organization(cleaned) or fallback_org
             signal_text = cleaned
-            key = _normalize(signal_text)
+            key = _normalize("||".join([signal_text, role, organization or ""]))
             if key in seen:
                 continue
             seen.add(key)
@@ -431,8 +410,65 @@ def _find_role_signals(participant: str, text_blocks: list[dict[str, Any]]) -> l
                     "source_ref": block.get("source_ref"),
                 }
             )
-            break
     return signals
+
+
+def _extract_role_titles(normalized_text: str) -> list[str]:
+    explicit_titles = (
+        "vice president of engineering",
+        "vp of engineering",
+        "director of engineering",
+        "engineering director",
+        "engineering manager",
+        "product manager",
+        "staff engineer",
+        "senior engineer",
+        "junior engineer",
+        "software engineer",
+        "founder",
+        "cto",
+        "ceo",
+        "cfo",
+        "coo",
+        "tech lead",
+        "team lead",
+    )
+    titles: list[str] = []
+    seen: set[str] = set()
+
+    def add_title(value: str) -> None:
+        normalized = _trim_role_title(_normalize(value))
+        if not normalized or normalized in seen:
+            return
+        seen.add(normalized)
+        titles.append(normalized)
+
+    for title in explicit_titles:
+        if re.search(rf"\b{re.escape(title)}\b", normalized_text):
+            add_title(title)
+
+    generic_patterns = (
+        r"\b((?:vice president|vp)\s+of\s+[a-z]+(?:\s+[a-z]+){0,2})\b",
+        r"\b((?:director|manager|lead)\s+of\s+[a-z]+(?:\s+[a-z]+){0,2})\b",
+        r"\b(([a-z]+(?:\s+[a-z]+){0,2})\s+(?:director|manager|lead))\b",
+        r"\b((?:staff|senior|junior|software)\s+[a-z]+(?:\s+[a-z]+)?\s+engineer)\b",
+    )
+    for pattern in generic_patterns:
+        for match in re.finditer(pattern, normalized_text):
+            candidate = match.group(1)
+            if candidate:
+                add_title(candidate)
+    return titles
+
+
+def _trim_role_title(value: str) -> str:
+    connectors = (" at ", " for ", " in ", " on ", " with ")
+    trimmed = value
+    for connector in connectors:
+        if connector in trimmed:
+            trimmed = trimmed.split(connector, 1)[0].strip()
+            break
+    return trimmed
 
 
 def _extract_relationship_signals(
@@ -749,7 +785,7 @@ def _relationship_llm_retry_count() -> int:
 
 
 def _relationship_llm_timeout_seconds() -> float | None:
-    raw = os.getenv("RELATIONSHIP_LLM_TIMEOUT_SECONDS", "").strip()
+    raw = os.getenv("RELATIONSHIP_LLM_TIMEOUT_SECONDS", "25").strip()
     if not raw:
         return None
     try:

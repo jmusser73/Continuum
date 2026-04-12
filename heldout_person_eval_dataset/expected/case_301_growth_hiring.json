@@ -1,0 +1,37 @@
+{
+  "summary": "Grace Hall and Theo Price discussed Theo's background, his relationship with Maya, his current product leadership role at Northstar, and the decision to move him to the next round.",
+  "topics": [
+    {
+      "name": "Theo background",
+      "summary": "Theo described his relationship with Maya and his current product leadership role."
+    },
+    {
+      "name": "Hiring next steps",
+      "summary": "Grace decided to move Theo to the next round and have Maya follow up."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Move Theo to the next round.",
+      "topic": "Hiring next steps",
+      "status": "made",
+      "timestamp": "01:20",
+      "evidence": "Grace Hall: \"Let's move Theo to the next round. Maya can follow up tomorrow.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Have Maya follow up with Theo.",
+      "owner": "Maya",
+      "status": "open",
+      "due_date": "tomorrow",
+      "timestamp": "01:20",
+      "evidence": "Grace Hall: \"Let's move Theo to the next round. Maya can follow up tomorrow.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Grace Hall",
+    "Theo Price"
+  ]
+}

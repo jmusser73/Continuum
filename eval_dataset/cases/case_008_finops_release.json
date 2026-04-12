@@ -1,0 +1,24 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:05",
+      "speaker": "Mina Patel",
+      "message": "Nora, can you clarify the release responsibilities?"
+    },
+    {
+      "timestamp": "00:18",
+      "speaker": "Nora Kim",
+      "message": "I approve Ben Ortiz's billing rule changes before they go live."
+    },
+    {
+      "timestamp": "00:34",
+      "speaker": "Nora Kim",
+      "message": "I worked closely with Mina Patel on the launch checklist."
+    },
+    {
+      "timestamp": "00:49",
+      "speaker": "Nora Kim",
+      "message": "I assigned Mina Patel to publish the support brief before Thursday."
+    }
+  ]
+}

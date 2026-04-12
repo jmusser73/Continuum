@@ -128,6 +128,71 @@
           "authority_kind": "action_item_speaker"
         }
       ]
+    },
+    {
+      "case_id": "finops_org_relationships",
+      "extracted_file": "case_007_finops_org.json",
+      "raw_file": "case_007_finops_org.json",
+      "expected_roles": [
+        {
+          "person_name": "Nora Kim",
+          "role_title": "engineering manager",
+          "organization": "Ledgerly",
+          "authority_level": "management"
+        }
+      ],
+      "expected_relationships": [
+        {
+          "person_name": "Nora Kim",
+          "relationship_type": "reports_to",
+          "related_person": "Isaac Reed"
+        },
+        {
+          "person_name": "Nora Kim",
+          "relationship_type": "manager_of",
+          "related_person": "Ben Ortiz"
+        },
+        {
+          "person_name": "Nora Kim",
+          "relationship_type": "assigner",
+          "related_person": "Ben Ortiz"
+        }
+      ],
+      "expected_authority": [
+        {
+          "person_name": "Nora Kim",
+          "authority_kind": "action_item_speaker"
+        }
+      ]
+    },
+    {
+      "case_id": "finops_release_relationships",
+      "extracted_file": "case_008_finops_release.json",
+      "raw_file": "case_008_finops_release.json",
+      "expected_roles": [],
+      "expected_relationships": [
+        {
+          "person_name": "Nora Kim",
+          "relationship_type": "approver",
+          "related_person": "Ben Ortiz"
+        },
+        {
+          "person_name": "Nora Kim",
+          "relationship_type": "collaborator",
+          "related_person": "Mina Patel"
+        },
+        {
+          "person_name": "Nora Kim",
+          "relationship_type": "assigner",
+          "related_person": "Mina Patel"
+        }
+      ],
+      "expected_authority": [
+        {
+          "person_name": "Nora Kim",
+          "authority_kind": "action_item_speaker"
+        }
+      ]
     }
   ]
 }

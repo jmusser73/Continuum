@@ -1,0 +1,30 @@
+{
+  "summary": "Nora Kim, Ben Ortiz, and Mina Patel reviewed FinOps release responsibilities, noting that Nora approves Ben Ortiz's billing rule changes, collaborated with Mina Patel on the launch checklist, and assigned Mina the support brief.",
+  "topics": [
+    {
+      "name": "Release approvals",
+      "summary": "They clarified who approves billing rule changes before release."
+    },
+    {
+      "name": "Launch coordination",
+      "summary": "Nora and Mina coordinated the launch checklist and support brief."
+    }
+  ],
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Publish the support brief.",
+      "owner": "Mina Patel",
+      "status": "open",
+      "due_date": "Thursday",
+      "timestamp": "00:49",
+      "evidence": "Nora Kim: \"I assigned Mina Patel to publish the support brief before Thursday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Nora Kim",
+    "Ben Ortiz",
+    "Mina Patel"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "summary": "Nora Kim, Ben Ortiz, and Isaac Reed documented the FinOps org structure, including Nora's role at Ledgerly, her reporting line to Isaac Reed, her management of Ben Ortiz, and Ben's documentation assignment.",
+  "topics": [
+    {
+      "name": "FinOps org setup",
+      "summary": "They documented Nora's role, reporting line, and management responsibility in the FinOps group."
+    },
+    {
+      "name": "Threshold documentation",
+      "summary": "They assigned documentation of the anomaly threshold changes."
+    }
+  ],
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Document the anomaly threshold changes.",
+      "owner": "Ben Ortiz",
+      "status": "open",
+      "due_date": "Monday",
+      "timestamp": "00:58",
+      "evidence": "Nora Kim: \"I assigned Ben Ortiz to document the anomaly threshold changes before Monday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Nora Kim",
+    "Ben Ortiz",
+    "Isaac Reed"
+  ]
+}

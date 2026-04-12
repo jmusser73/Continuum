@@ -46,6 +46,8 @@ def derive_thread_views(bundles: list[FactBundle]) -> list[ThreadView]:
         participants = bundle.source_document.participants
         local_topics = [claim for claim in bundle.claims if claim.claim_type == "topic_summary" and claim.topic_hint]
         for claim in bundle.claims:
+            if claim.claim_type in {"person_role", "person_relationship", "person_authority"}:
+                continue
             thread_id, display_name, thread_type, note = _thread_for_claim(
                 claim,
                 bundle.source_document.source_id,

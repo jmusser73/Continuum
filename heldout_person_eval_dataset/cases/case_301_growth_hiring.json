@@ -1,0 +1,29 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:04",
+      "speaker": "Grace Hall",
+      "message": "Theo, can you walk me through how you know Maya?"
+    },
+    {
+      "timestamp": "00:18",
+      "speaker": "Theo Price",
+      "message": "I've worked with Maya across two companies. She hired me into my first product role and has been a mentor ever since."
+    },
+    {
+      "timestamp": "00:42",
+      "speaker": "Grace Hall",
+      "message": "What's your current role?"
+    },
+    {
+      "timestamp": "00:52",
+      "speaker": "Theo Price",
+      "message": "I'm the director of product at Northstar."
+    },
+    {
+      "timestamp": "01:20",
+      "speaker": "Grace Hall",
+      "message": "Let's move Theo to the next round. Maya can follow up tomorrow."
+    }
+  ]
+}

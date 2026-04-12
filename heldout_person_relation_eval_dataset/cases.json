@@ -1,0 +1,117 @@
+{
+  "cases": [
+    {
+      "case_id": "growth_hiring_person_context",
+      "extracted_file": "case_301_growth_hiring.json",
+      "raw_file": "case_301_growth_hiring.json",
+      "expected_roles": [
+        {
+          "person_name": "Theo Price",
+          "role_title": "director of product",
+          "organization": "Northstar",
+          "authority_level": "management"
+        }
+      ],
+      "expected_relationships": [
+        {
+          "person_name": "Theo Price",
+          "relationship_type": "hired_by",
+          "related_person": "Maya"
+        },
+        {
+          "person_name": "Theo Price",
+          "relationship_type": "mentor",
+          "related_person": "Maya"
+        }
+      ],
+      "expected_authority": [
+        {
+          "person_name": "Grace Hall",
+          "authority_kind": "decision_speaker"
+        },
+        {
+          "person_name": "Grace Hall",
+          "authority_kind": "action_item_speaker"
+        }
+      ]
+    },
+    {
+      "case_id": "data_org_relationships",
+      "extracted_file": "case_302_data_org.json",
+      "raw_file": "case_302_data_org.json",
+      "expected_roles": [
+        {
+          "person_name": "Rina Das",
+          "role_title": "engineering manager",
+          "organization": "Ledgerly",
+          "authority_level": "management"
+        }
+      ],
+      "expected_relationships": [
+        {
+          "person_name": "Rina Das",
+          "relationship_type": "reports_to",
+          "related_person": "Elena Ruiz"
+        },
+        {
+          "person_name": "Rina Das",
+          "relationship_type": "manager_of",
+          "related_person": "Chris Long"
+        },
+        {
+          "person_name": "Rina Das",
+          "relationship_type": "assigner",
+          "related_person": "Chris Long"
+        }
+      ],
+      "expected_authority": [
+        {
+          "person_name": "Rina Das",
+          "authority_kind": "action_item_speaker"
+        }
+      ]
+    },
+    {
+      "case_id": "data_release_relationships",
+      "extracted_file": "case_303_data_release.json",
+      "raw_file": "case_303_data_release.json",
+      "expected_roles": [],
+      "expected_relationships": [
+        {
+          "person_name": "Rina Das",
+          "relationship_type": "approver",
+          "related_person": "Chris Long"
+        },
+        {
+          "person_name": "Rina Das",
+          "relationship_type": "collaborator",
+          "related_person": "Mina Patel"
+        },
+        {
+          "person_name": "Rina Das",
+          "relationship_type": "assigner",
+          "related_person": "Mina Patel"
+        }
+      ],
+      "expected_authority": [
+        {
+          "person_name": "Rina Das",
+          "authority_kind": "action_item_speaker"
+        }
+      ]
+    },
+    {
+      "case_id": "design_ambiguity_no_person_relations",
+      "extracted_file": "case_304_design_ambiguity.json",
+      "raw_file": "case_304_design_ambiguity.json",
+      "expected_roles": [],
+      "expected_relationships": [],
+      "expected_authority": [
+        {
+          "person_name": "Brooke Lin",
+          "authority_kind": "action_item_speaker"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "summary": "Alex Reed, Brooke Lin, and Sam Ortiz reviewed design feedback from Alex Kim and Ava Patel and assigned Alex Reed to send a summary by Friday.",
+  "topics": [
+    {
+      "name": "Design feedback review",
+      "summary": "They reviewed new design feedback and planned a written summary."
+    }
+  ],
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Send a summary of the design comments.",
+      "owner": "Alex Reed",
+      "status": "open",
+      "due_date": "Friday",
+      "timestamp": "00:40",
+      "evidence": "Brooke Lin: \"Alex Reed will review the comments and send a summary by Friday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Alex Reed",
+    "Brooke Lin",
+    "Sam Ortiz"
+  ]
+}

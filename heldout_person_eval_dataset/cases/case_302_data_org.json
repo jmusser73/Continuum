@@ -1,0 +1,24 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:05",
+      "speaker": "Mateo Silva",
+      "message": "Rina, can you recap the Data Platform org for the onboarding notes?"
+    },
+    {
+      "timestamp": "00:17",
+      "speaker": "Rina Das",
+      "message": "I'm the engineering manager for Data Platform at Ledgerly."
+    },
+    {
+      "timestamp": "00:33",
+      "speaker": "Rina Das",
+      "message": "I report to Elena Ruiz, and I manage Chris Long on the ingestion work."
+    },
+    {
+      "timestamp": "00:54",
+      "speaker": "Rina Das",
+      "message": "I assigned Chris Long to document the schema change before Monday."
+    }
+  ]
+}

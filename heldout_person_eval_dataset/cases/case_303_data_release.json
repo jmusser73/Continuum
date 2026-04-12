@@ -1,0 +1,24 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:06",
+      "speaker": "Mina Patel",
+      "message": "Rina, can you clarify the release responsibilities?"
+    },
+    {
+      "timestamp": "00:17",
+      "speaker": "Rina Das",
+      "message": "I approve Chris Long's warehouse migration changes before they go live."
+    },
+    {
+      "timestamp": "00:30",
+      "speaker": "Rina Das",
+      "message": "I worked closely with Mina Patel on the launch checklist."
+    },
+    {
+      "timestamp": "00:44",
+      "speaker": "Rina Das",
+      "message": "I assigned Mina Patel to publish the support brief before Thursday."
+    }
+  ]
+}

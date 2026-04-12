@@ -1,0 +1,30 @@
+{
+  "summary": "Rina Das, Chris Long, and Mateo Silva documented the Data Platform org structure, including Rina's management role at Ledgerly, her reporting line to Elena Ruiz, her management of Chris Long, and Chris's schema documentation task.",
+  "topics": [
+    {
+      "name": "Data Platform org setup",
+      "summary": "They documented Rina's role, reporting line, and management responsibility on the Data Platform team."
+    },
+    {
+      "name": "Schema documentation",
+      "summary": "They assigned documentation of the schema change."
+    }
+  ],
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Document the schema change.",
+      "owner": "Chris Long",
+      "status": "open",
+      "due_date": "Monday",
+      "timestamp": "00:54",
+      "evidence": "Rina Das: \"I assigned Chris Long to document the schema change before Monday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Rina Das",
+    "Chris Long",
+    "Mateo Silva"
+  ]
+}

@@ -16,6 +16,8 @@ from llm_backend import LLMBackendError
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_DIR = ROOT / "eval_dataset" / "expected"
 RAW_DIR = ROOT / "eval_dataset" / "cases"
+HELDOUT_EXPECTED_DIR = ROOT / "heldout_person_eval_dataset" / "expected"
+HELDOUT_RAW_DIR = ROOT / "heldout_person_eval_dataset" / "cases"
 
 
 def _load_raw_turns(filename: str) -> list[dict[str, object]]:
@@ -223,6 +225,108 @@ class PersonRelationshipMemoryTests(unittest.TestCase):
         self.assertIn("Has work approved by Lena Park.", summaries)
         self.assertIn("Reports to Lena Park.", response["answer"])
         self.assertIn("Has work approved by Lena Park.", response["answer"])
+
+    @patch.dict(os.environ, {"OLLAMA_MODEL": "test-model"}, clear=False)
+    def test_generic_role_titles_and_structural_relationships_are_prioritized_for_identity(self) -> None:
+        hiring_meeting = load_meeting(HELDOUT_EXPECTED_DIR / "case_301_growth_hiring.json")
+        hiring_raw_turns = json.loads((HELDOUT_RAW_DIR / "case_301_growth_hiring.json").read_text(encoding="utf-8"))["conversation"]
+        org_meeting = load_meeting(HELDOUT_EXPECTED_DIR / "case_302_data_org.json")
+        org_raw_turns = json.loads((HELDOUT_RAW_DIR / "case_302_data_org.json").read_text(encoding="utf-8"))["conversation"]
+        release_meeting = load_meeting(HELDOUT_EXPECTED_DIR / "case_303_data_release.json")
+        release_raw_turns = json.loads((HELDOUT_RAW_DIR / "case_303_data_release.json").read_text(encoding="utf-8"))["conversation"]
+
+        with patch(
+            "fact_builder.call_json_llm",
+            side_effect=[
+                {
+                    "relationships": [
+                        {
+                            "person_name": "Theo Price",
+                            "related_person": "Maya",
+                            "relationship_type": "hired_by",
+                            "summary": "Maya hired Theo Price into his first product role.",
+                            "evidence_text": "She hired me into my first product role",
+                        },
+                        {
+                            "person_name": "Theo Price",
+                            "related_person": "Maya",
+                            "relationship_type": "mentor",
+                            "summary": "Maya has been a mentor to Theo Price.",
+                            "evidence_text": "has been a mentor ever since",
+                        },
+                    ]
+                },
+                {
+                    "relationships": [
+                        {
+                            "person_name": "Rina Das",
+                            "related_person": "Elena Ruiz",
+                            "relationship_type": "reports_to",
+                            "summary": "Rina Das reports to Elena Ruiz.",
+                            "evidence_text": "I report to Elena Ruiz",
+                        },
+                        {
+                            "person_name": "Rina Das",
+                            "related_person": "Chris Long",
+                            "relationship_type": "manager_of",
+                            "summary": "Rina Das manages Chris Long on the data platform team.",
+                            "evidence_text": "I manage Chris Long on the data platform team",
+                        },
+                    ]
+                },
+                {
+                    "relationships": [
+                        {
+                            "person_name": "Rina Das",
+                            "related_person": "Chris Long",
+                            "relationship_type": "approver",
+                            "summary": "Rina Das approves Chris Long's warehouse migration changes.",
+                            "evidence_text": "I approve Chris Long's warehouse migration changes before they go live",
+                        },
+                        {
+                            "person_name": "Rina Das",
+                            "related_person": "Mina Patel",
+                            "relationship_type": "assigner",
+                            "summary": "Rina Das assigned Mina Patel to publish the support brief.",
+                            "evidence_text": "I assigned Mina Patel to publish the support brief before Thursday",
+                        },
+                    ]
+                },
+            ],
+        ):
+            hiring_bundle = build_fact_bundle(
+                source_id="case_301_growth_hiring",
+                meeting=hiring_meeting,
+                turns=hiring_raw_turns,
+            )
+            org_bundle = build_fact_bundle(
+                source_id="case_302_data_org",
+                meeting=org_meeting,
+                turns=org_raw_turns,
+            )
+            release_bundle = build_fact_bundle(
+                source_id="case_303_data_release",
+                meeting=release_meeting,
+                turns=release_raw_turns,
+            )
+
+        theo_roles = [claim for claim in hiring_bundle.claims if claim.claim_type == "person_role"]
+        self.assertEqual(1, len(theo_roles))
+        self.assertEqual("director of product", theo_roles[0].metadata["role_title"])
+        self.assertEqual("Northstar", theo_roles[0].metadata["organization"])
+        self.assertEqual("management", theo_roles[0].metadata["authority_level"])
+
+        views = derive_thread_views([org_bundle, release_bundle])
+        rina_response = ask_fact_memory(views, "Who is Rina?", bundles=[org_bundle, release_bundle])
+        relationship_summaries = [attribute.get("summary") for attribute in rina_response["context_payload"]["relationship_attributes"]]
+
+        self.assertEqual("Rina Das", rina_response["context_payload"]["display_name"])
+        self.assertIn("Engineering Manager at Ledgerly (management).", rina_response["answer"])
+        self.assertGreaterEqual(len(relationship_summaries), 2)
+        self.assertEqual("Reports to Elena Ruiz.", relationship_summaries[0])
+        self.assertEqual("Manages Chris Long.", relationship_summaries[1])
+        self.assertIn("Reports to Elena Ruiz.", rina_response["answer"])
+        self.assertIn("Manages Chris Long.", rina_response["answer"])
 
 
 if __name__ == "__main__":

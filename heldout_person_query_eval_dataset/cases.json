@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "name": "who_is_theo_heldout_identity",
+      "meetings": [
+        "case_301_growth_hiring.json"
+      ],
+      "question": "Who is Theo?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Theo Price"],
+      "required_keywords": ["director of product", "northstar", "hired by maya", "mentor"],
+      "required_source_meetings": ["case_301_growth_hiring"]
+    },
+    {
+      "name": "who_is_rina_heldout_identity",
+      "meetings": [
+        "case_302_data_org.json",
+        "case_303_data_release.json"
+      ],
+      "question": "Who is Rina?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Rina Das"],
+      "required_keywords": ["engineering manager", "reports to elena ruiz", "manages chris long"],
+      "required_source_meetings": ["case_302_data_org", "case_303_data_release"]
+    },
+    {
+      "name": "who_is_chris_heldout_identity",
+      "meetings": [
+        "case_302_data_org.json",
+        "case_303_data_release.json"
+      ],
+      "question": "Who is Chris?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Chris Long"],
+      "required_keywords": ["reports to rina das", "has work approved by rina das"],
+      "required_source_meetings": ["case_302_data_org", "case_303_data_release"]
+    },
+    {
+      "name": "who_is_alex_reed_heldout_identity",
+      "meetings": [
+        "case_304_design_ambiguity.json"
+      ],
+      "question": "Who is Alex Reed?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Alex Reed"],
+      "required_keywords": ["send a summary", "design feedback"],
+      "required_source_meetings": ["case_304_design_ambiguity"]
+    }
+  ]
+}

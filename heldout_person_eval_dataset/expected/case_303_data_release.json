@@ -1,0 +1,30 @@
+{
+  "summary": "Rina Das, Chris Long, and Mina Patel reviewed Data Platform release responsibilities, noting that Rina approves Chris Long's warehouse migration changes, collaborated with Mina Patel on the launch checklist, and assigned Mina the support brief.",
+  "topics": [
+    {
+      "name": "Release approvals",
+      "summary": "They clarified who approves warehouse migration changes before release."
+    },
+    {
+      "name": "Launch coordination",
+      "summary": "Rina and Mina coordinated the launch checklist and support brief."
+    }
+  ],
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Publish the support brief.",
+      "owner": "Mina Patel",
+      "status": "open",
+      "due_date": "Thursday",
+      "timestamp": "00:44",
+      "evidence": "Rina Das: \"I assigned Mina Patel to publish the support brief before Thursday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Rina Das",
+    "Chris Long",
+    "Mina Patel"
+  ]
+}

@@ -1068,7 +1068,25 @@ def _person_relationship_attributes(claims: list[dict[str, Any]]) -> list[dict[s
                 "supporting_text": _clean_text(claim.get("text")) or None,
             }
         )
-    return attributes
+    return sorted(attributes, key=_person_relationship_attribute_priority, reverse=True)
+
+
+def _person_relationship_attribute_priority(attribute: dict[str, Any]) -> tuple[int, int, str]:
+    relationship_type = _clean_text(attribute.get("relationship_type"))
+    direction = _clean_text(attribute.get("direction")) or "outbound"
+    type_priority = {
+        "reports_to": 7,
+        "manager_of": 7,
+        "hired_by": 6,
+        "mentor": 6,
+        "approver": 5,
+        "assigner": 4,
+        "collaborator": 3,
+        "friend": 2,
+    }.get(relationship_type, 1)
+    direction_priority = 1 if direction == "outbound" else 0
+    related_person = _normalize(attribute.get("related_person"))
+    return (type_priority, direction_priority, related_person)
 
 
 def _render_person_claim_for_context(claim: dict[str, Any]) -> str:
@@ -1650,6 +1668,8 @@ def _collect_query_matched_bundle_claims(bundles: list[FactBundle], question: st
 
 
 def _thread_supports_intent(view: ThreadView, intent: str) -> bool:
+    if view.thread_type == "person":
+        return intent == "thread_state"
     if intent == "decisions":
         return any(claim.get("claim_type") == "decision" for claim in view.current_claims + view.history)
     if intent == "action_items":
@@ -2140,11 +2160,11 @@ def _meaningful_terms(normalized_question: str) -> list[str]:
     for term in normalized_question.split():
         if term in stop_words:
             continue
-        normalized_term = _normalize_term(term)
-        if not normalized_term or normalized_term in seen:
-            continue
-        seen.add(normalized_term)
-        terms.append(normalized_term)
+        for variant in _term_variants(term):
+            if not variant or variant in seen:
+                continue
+            seen.add(variant)
+            terms.append(variant)
     return terms
 
 
@@ -2152,9 +2172,19 @@ def _normalize_term(term: str) -> str:
     normalized = str(term).strip().casefold()
     if len(normalized) > 4 and normalized.endswith("ies"):
         return normalized[:-3] + "y"
-    if len(normalized) > 4 and normalized.endswith("s") and not normalized.endswith("ss"):
+    if len(normalized) > 4 and normalized.endswith("s") and not normalized.endswith(("ss", "us", "is")):
         return normalized[:-1]
     return normalized
+
+
+def _term_variants(term: str) -> list[str]:
+    normalized = str(term).strip().casefold()
+    if not normalized:
+        return []
+    singular = _normalize_term(normalized)
+    if singular == normalized:
+        return [normalized]
+    return [normalized, singular]
 
 
 def _thread_match_terms(view: ThreadView) -> set[str]:

@@ -1,0 +1,24 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:03",
+      "speaker": "Brooke Lin",
+      "message": "Alex Reed, did you see the mock that Alex Kim sent over?"
+    },
+    {
+      "timestamp": "00:15",
+      "speaker": "Alex Reed",
+      "message": "Yes, Alex Kim sent the revised version this morning."
+    },
+    {
+      "timestamp": "00:29",
+      "speaker": "Sam Ortiz",
+      "message": "Ava Patel also left comments in Figma."
+    },
+    {
+      "timestamp": "00:40",
+      "speaker": "Brooke Lin",
+      "message": "Alex Reed will review the comments and send a summary by Friday."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:06",
+      "speaker": "Isaac Reed",
+      "message": "Nora, can you recap the FinOps org setup for the onboarding notes?"
+    },
+    {
+      "timestamp": "00:20",
+      "speaker": "Nora Kim",
+      "message": "I'm the engineering manager for FinOps at Ledgerly."
+    },
+    {
+      "timestamp": "00:36",
+      "speaker": "Nora Kim",
+      "message": "I report to Isaac Reed, and I manage Ben Ortiz on the billing automation work."
+    },
+    {
+      "timestamp": "00:58",
+      "speaker": "Nora Kim",
+      "message": "I assigned Ben Ortiz to document the anomaly threshold changes before Monday."
+    }
+  ]
+}

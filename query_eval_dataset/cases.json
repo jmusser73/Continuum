@@ -121,6 +121,30 @@
       "expected_topics": ["Marcus Lee"],
       "required_keywords": ["reports to lena park", "has work approved by lena park"],
       "required_source_meetings": ["case_005_platform_org", "case_006_platform_release"]
+    },
+    {
+      "name": "who_is_nora_identity",
+      "meetings": [
+        "case_007_finops_org.json",
+        "case_008_finops_release.json"
+      ],
+      "question": "Who is Nora?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Nora Kim"],
+      "required_keywords": ["engineering manager", "reports to isaac reed", "manages ben ortiz"],
+      "required_source_meetings": ["case_007_finops_org", "case_008_finops_release"]
+    },
+    {
+      "name": "who_is_ben_identity",
+      "meetings": [
+        "case_007_finops_org.json",
+        "case_008_finops_release.json"
+      ],
+      "question": "Who is Ben?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Ben Ortiz"],
+      "required_keywords": ["reports to nora kim", "has work approved by nora kim"],
+      "required_source_meetings": ["case_007_finops_org", "case_008_finops_release"]
     }
   ]
 }
