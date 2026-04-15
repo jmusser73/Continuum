@@ -21,31 +21,48 @@ def build_fact_bundle(
     source_id: str,
     meeting: Meeting,
     source_type: str = "meeting",
+    source_document: SourceDocument | None = None,
     turns: list[dict[str, Any]] | None = None,
     title: str | None = None,
     metadata: dict[str, Any] | None = None,
 ) -> FactBundle:
     turns = turns or []
-    source_metadata = dict(metadata or {})
-    source_document = SourceDocument(
-        source_id=source_id,
-        source_type=source_type,
-        title=title,
-        summary=meeting.summary,
-        participants=list(meeting.participants),
-        turn_count=len(turns),
-        metadata=source_metadata,
-    )
+    source_metadata = dict(source_document.metadata if source_document else {})
+    source_metadata.update(metadata or {})
+    if source_document is None:
+        source_document = SourceDocument(
+            source_id=source_id,
+            source_type=source_type,
+            title=title,
+            summary=meeting.summary,
+            participants=list(meeting.participants),
+            turn_count=len(turns),
+            metadata=source_metadata,
+        )
+    else:
+        source_document = SourceDocument(**source_document.to_dict())
+        source_document.source_id = source_id
+        source_document.source_type = source_type
+        source_document.title = title or source_document.title
+        source_document.summary = meeting.summary
+        source_document.participants = _dedupe_people(
+            list(source_document.participants) + list(meeting.participants)
+        )
+        source_document.turn_count = len(turns)
+        source_document.metadata = source_metadata
 
     source_turns = [
         SourceTurn(
             turn_id=_stable_id("turn", source_id, str(index), turn.get("timestamp") or "", turn.get("speaker") or "", turn.get("message") or ""),
             source_id=source_id,
             source_type=source_type,
+            fragment_id=_optional_text(turn.get("fragment_id") or turn.get("turn_id")),
             ordinal=index,
             timestamp=_optional_text(turn.get("timestamp")),
             speaker=_optional_text(turn.get("speaker")),
             text=_clean_text(turn.get("message") or turn.get("text") or ""),
+            source_url=_optional_text(turn.get("source_url")),
+            metadata=dict(turn.get("metadata") or {}),
         )
         for index, turn in enumerate(turns)
         if _clean_text(turn.get("message") or turn.get("text") or "")
@@ -85,7 +102,7 @@ def build_fact_bundle(
                 topic_hint=_optional_text(decision.topic),
                 status=_optional_text(decision.status),
                 metadata={"resolution_note": _optional_text(decision.resolution_note)},
-                source_refs=[_source_ref(source_id, source_type, decision.timestamp, decision.evidence)],
+                source_refs=[_source_ref_from_turns(source_id, source_type, source_turns, decision.timestamp, decision.evidence)],
             )
         )
 
@@ -102,7 +119,7 @@ def build_fact_bundle(
                 owner=_optional_text(action_item.owner),
                 due_date=_optional_text(action_item.due_date),
                 metadata={"resolution_note": _optional_text(action_item.resolution_note)},
-                source_refs=[_source_ref(source_id, source_type, action_item.timestamp, action_item.evidence)],
+                source_refs=[_source_ref_from_turns(source_id, source_type, source_turns, action_item.timestamp, action_item.evidence)],
             )
         )
 
@@ -118,7 +135,7 @@ def build_fact_bundle(
                 status=_optional_text(question.status),
                 owner=_optional_text(question.owner),
                 metadata={"resolution_note": _optional_text(question.resolution_note)},
-                source_refs=[_source_ref(source_id, source_type, question.timestamp, question.evidence)],
+                source_refs=[_source_ref_from_turns(source_id, source_type, source_turns, question.timestamp, question.evidence)],
             )
         )
 
@@ -162,13 +179,18 @@ def _source_ref(
     source_type: str,
     timestamp: str | None,
     evidence: str | None,
+    *,
+    fragment_id: str | None = None,
+    source_url: str | None = None,
 ) -> FactSourceRef:
     return FactSourceRef(
         source_id=source_id,
         source_type=source_type,
+        fragment_id=_optional_text(fragment_id),
         timestamp=_optional_text(timestamp),
         speaker=_speaker_from_evidence(evidence),
         evidence=_optional_text(evidence),
+        source_url=_optional_text(source_url),
     )
 
 
@@ -212,10 +234,42 @@ def _best_turn_ref_for_text(
     return FactSourceRef(
         source_id=source_id,
         source_type=source_type,
+        fragment_id=best_turn.fragment_id or best_turn.turn_id,
         timestamp=best_turn.timestamp,
         speaker=best_turn.speaker,
         evidence=best_turn.text,
+        source_url=best_turn.source_url,
     )
+
+
+def _source_ref_from_turns(
+    source_id: str,
+    source_type: str,
+    turns: list[SourceTurn],
+    timestamp: str | None,
+    evidence: str | None,
+) -> FactSourceRef:
+    timestamp_text = _optional_text(timestamp)
+    speaker = _speaker_from_evidence(evidence)
+    if timestamp_text and turns:
+        for turn in turns:
+            if turn.timestamp != timestamp_text:
+                continue
+            if speaker and turn.speaker and speaker.casefold() != turn.speaker.casefold():
+                continue
+            return FactSourceRef(
+                source_id=source_id,
+                source_type=source_type,
+                fragment_id=turn.fragment_id or turn.turn_id,
+                timestamp=turn.timestamp,
+                speaker=turn.speaker,
+                evidence=turn.text,
+                source_url=turn.source_url,
+            )
+    matched = _best_turn_ref_for_text(source_id, source_type, turns, evidence)
+    if matched is not None:
+        return matched
+    return _source_ref(source_id, source_type, timestamp, evidence)
 
 
 def _extract_person_facts(
@@ -228,26 +282,11 @@ def _extract_person_facts(
 ) -> tuple[list[ClaimFact], dict[str, Any]]:
     claims: list[ClaimFact] = []
     seen: set[str] = set()
-    text_blocks = [{"text": meeting.summary, "source_ref": _best_turn_ref_for_text(source_id, source_type, source_turns, meeting.summary)}]
-    text_blocks.extend(
-        {
-            "text": topic.summary or topic.name,
-            "source_ref": _best_turn_ref_for_text(source_id, source_type, source_turns, " ".join([topic.name, topic.summary or topic.name])),
-        }
-        for topic in meeting.topics
-    )
-    text_blocks.extend(
-        {
-            "text": turn.text,
-            "source_ref": FactSourceRef(
-                source_id=source_id,
-                source_type=source_type,
-                timestamp=turn.timestamp,
-                speaker=turn.speaker,
-                evidence=turn.text,
-            ),
-        }
-        for turn in source_turns
+    text_blocks = _person_text_blocks(
+        source_id=source_id,
+        source_type=source_type,
+        meeting=meeting,
+        source_turns=source_turns,
     )
 
     relationship_signals, relationship_status = _extract_relationship_signals(
@@ -385,17 +424,24 @@ def _find_role_signals(participant: str, text_blocks: list[dict[str, Any]]) -> l
         )
         if not is_self_turn and not mentions_person:
             continue
-        person_blocks.append({"text": cleaned, "normalized": normalized, "source_ref": block.get("source_ref")})
-
-    fallback_org = None
-    for block in person_blocks:
-        fallback_org = _extract_organization(block["text"]) or fallback_org
+        if not _supports_role_inference(cleaned, participant, is_self_turn=is_self_turn):
+            continue
+        person_blocks.append(
+            {
+                "text": cleaned,
+                "normalized": normalized,
+                "source_ref": block.get("source_ref"),
+                "is_self_turn": is_self_turn,
+            }
+        )
 
     for block in person_blocks:
         cleaned = block["text"]
         normalized = block["normalized"]
         for role in _extract_role_titles(normalized):
-            organization = _extract_organization(cleaned) or fallback_org
+            if not _is_valid_role_signal(role, cleaned, participant, is_self_turn=bool(block.get("is_self_turn"))):
+                continue
+            organization = _extract_organization(cleaned)
             signal_text = cleaned
             key = _normalize("||".join([signal_text, role, organization or ""]))
             if key in seen:
@@ -468,7 +514,81 @@ def _trim_role_title(value: str) -> str:
         if connector in trimmed:
             trimmed = trimmed.split(connector, 1)[0].strip()
             break
+    for prefix in ("and ", "or ", "to ", "sort of ", "kind of ", "basically "):
+        if trimmed.startswith(prefix):
+            trimmed = trimmed[len(prefix):].strip()
+    for suffix in (" essentially", " basically", " or something"):
+        if trimmed.endswith(suffix):
+            trimmed = trimmed[: -len(suffix)].strip()
     return trimmed
+
+
+def _supports_role_inference(text: str, participant: str, *, is_self_turn: bool) -> bool:
+    normalized_text = _normalize(text)
+    full_name = _normalize(participant)
+    first_name = full_name.split()[0] if full_name else ""
+    if is_self_turn:
+        self_cues = (
+            "i am the ",
+            "i m the ",
+            "i'm the ",
+            "my role ",
+            "my title ",
+            "i work as ",
+            "i worked as ",
+            "i serve as ",
+            "i served as ",
+            "i became ",
+            "hired me as ",
+            "hired me back as ",
+            "joined as ",
+        )
+        return any(cue in normalized_text for cue in self_cues)
+    direct_cues = (
+        f"{full_name} is " if full_name else "",
+        f"{full_name} was " if full_name else "",
+        f"{first_name} is " if first_name else "",
+        f"{first_name} was " if first_name else "",
+        f"{full_name} joined as " if full_name else "",
+        f"{full_name} works as " if full_name else "",
+        f"{full_name} serves as " if full_name else "",
+    )
+    return any(cue and cue in normalized_text for cue in direct_cues)
+
+
+def _is_valid_role_signal(role: str, text: str, participant: str, *, is_self_turn: bool) -> bool:
+    normalized_role = _normalize(role)
+    if not normalized_role:
+        return False
+    invalid_prefixes = ("and ", "or ", "to ", "sort of ", "kind of ", "my cousin ")
+    if any(normalized_role.startswith(_normalize(prefix)) for prefix in invalid_prefixes):
+        return False
+    normalized_text = _normalize(text)
+    escaped_role = re.escape(normalized_role)
+    if is_self_turn:
+        self_patterns = (
+            rf"\bi\s+(?:am|m|was)\s+(?:an?|the|their|his|her)?\s*{escaped_role}\b",
+            rf"\bmy\s+(?:role|title)\s+(?:is|was)?\s*(?:an?|the)?\s*{escaped_role}\b",
+            rf"\bi\s+(?:work|worked|serve|served)\s+as\s+(?:an?|the)?\s*{escaped_role}\b",
+            rf"\bi\s+became\s+(?:an?|the)?\s*{escaped_role}\b",
+            rf"\b(?:they|he|she)\s+hired\s+me(?:\s+back)?\s+as\s+(?:an?|the|their|his|her)?\s*{escaped_role}\b",
+            rf"\bi\s+joined\s+as\s+(?:an?|the)?\s*{escaped_role}\b",
+        )
+        return any(re.search(pattern, normalized_text) for pattern in self_patterns)
+
+    full_name = _normalize(participant)
+    first_name = full_name.split()[0] if full_name else ""
+    direct_patterns = tuple(
+        pattern
+        for pattern in (
+            rf"\b{re.escape(full_name)}\s+(?:is|was)\s+(?:an?|the)?\s*{escaped_role}\b" if full_name else "",
+            rf"\b{re.escape(first_name)}\s+(?:is|was)\s+(?:an?|the)?\s*{escaped_role}\b" if first_name else "",
+            rf"\b{re.escape(full_name)}\s+(?:works|worked|serves|served)\s+as\s+(?:an?|the)?\s*{escaped_role}\b" if full_name else "",
+            rf"\b{re.escape(full_name)}\s+joined\s+as\s+(?:an?|the)?\s*{escaped_role}\b" if full_name else "",
+        )
+        if pattern
+    )
+    return any(re.search(pattern, normalized_text) for pattern in direct_patterns)
 
 
 def _extract_relationship_signals(
@@ -926,7 +1046,52 @@ def _extract_organization(text: str) -> str | None:
             split_index = lowered.find(stop.strip())
             organization = organization[:split_index].strip()
             break
+    normalized = _normalize(organization)
+    if not normalized:
+        return None
+    invalid_tokens = {
+        "his", "her", "their", "my", "our", "first", "last", "current", "next", "previous",
+        "job", "role", "company", "team", "conversation", "time",
+    }
+    if normalized in invalid_tokens:
+        return None
+    if all(token in invalid_tokens for token in normalized.split()):
+        return None
     return organization or None
+
+
+def _person_text_blocks(
+    *,
+    source_id: str,
+    source_type: str,
+    meeting: Meeting,
+    source_turns: list[SourceTurn],
+) -> list[dict[str, Any]]:
+    if source_turns:
+        return [
+            {
+                "text": turn.text,
+                "source_ref": FactSourceRef(
+                    source_id=source_id,
+                    source_type=source_type,
+                    fragment_id=turn.fragment_id or turn.turn_id,
+                    timestamp=turn.timestamp,
+                    speaker=turn.speaker,
+                    evidence=turn.text,
+                    source_url=turn.source_url,
+                ),
+            }
+            for turn in source_turns
+        ]
+    text_blocks = [{"text": meeting.summary, "source_ref": _best_turn_ref_for_text(source_id, source_type, source_turns, meeting.summary)}]
+    text_blocks.extend(
+        {
+            "text": topic.summary or topic.name,
+            "source_ref": _best_turn_ref_for_text(source_id, source_type, source_turns, " ".join([topic.name, topic.summary or topic.name])),
+        }
+        for topic in meeting.topics
+    )
+    return text_blocks
 
 
 def _authority_level_for_role(role_title: str) -> str:
@@ -977,6 +1142,10 @@ def _dedupe_texts(values: list[str]) -> list[str]:
         seen.add(normalized)
         deduped.append(value)
     return deduped
+
+
+def _dedupe_people(values: list[str]) -> list[str]:
+    return _dedupe_texts([_clean_text(value) for value in values if _clean_text(value)])
 
 
 def _clean_text(value: Any) -> str:

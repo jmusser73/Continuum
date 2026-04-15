@@ -15,18 +15,30 @@ class FactSchemaModel(BaseModel):
 class FactSourceRef(FactSchemaModel):
     source_id: str
     source_type: str = "meeting"
+    fragment_id: str | None = None
     timestamp: str | None = None
     speaker: str | None = None
     evidence: str | None = None
+    source_url: str | None = None
 
 
 class SourceDocument(FactSchemaModel):
     source_id: str
     source_type: str = "meeting"
+    external_id: str | None = None
+    workspace_id: str | None = None
     title: str | None = None
     summary: str = ""
     participants: list[str] = Field(default_factory=list)
     turn_count: int = 0
+    created_at: str | None = None
+    updated_at: str | None = None
+    source_url: str | None = None
+    provenance: dict[str, Any] = Field(default_factory=dict)
+    payload_schema_version: str = "1"
+    typed_payload: dict[str, Any] = Field(default_factory=dict)
+    content_hash: str | None = None
+    status: str = "active"
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -34,10 +46,13 @@ class SourceTurn(FactSchemaModel):
     turn_id: str
     source_id: str
     source_type: str = "meeting"
+    fragment_id: str | None = None
     ordinal: int
     timestamp: str | None = None
     speaker: str | None = None
     text: str
+    source_url: str | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class ClaimFact(FactSchemaModel):

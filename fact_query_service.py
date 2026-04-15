@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from fact_query import ask_fact_memory, list_threads, load_fact_bundles, load_thread_views
+from ingestion_engine import IngestionOrchestrator, default_normalizers
+from postgres_store import PostgresMemoryStore
 from vector_index import load_vector_index
 
 
@@ -29,6 +31,8 @@ class FactQueryService:
         self.views = []
         self.bundles = []
         self.vector_index: dict[str, Any] | None = None
+        self.store = PostgresMemoryStore(self.postgres_dsn) if self.postgres_dsn else None
+        self._storage_revision: dict[str, Any] | None = None
         self.reload()
 
     def reload(self) -> dict[str, Any]:
@@ -36,6 +40,7 @@ class FactQueryService:
         self.views = load_thread_views(self.views_dir, postgres_dsn=self.postgres_dsn)
         self.bundles = load_fact_bundles(self.fact_dir, postgres_dsn=self.postgres_dsn)
         self.vector_index = self._load_vector_index()
+        self._storage_revision = self.store.current_storage_revision() if self.store else None
         reload_ms = (time.perf_counter() - start) * 1000.0
         return {
             "views": len(self.views),
@@ -48,6 +53,8 @@ class FactQueryService:
     def handle_request(self, request: dict[str, Any]) -> dict[str, Any]:
         command = str(request.get("command") or "").strip().lower()
         request_id = request.get("request_id")
+        if command in {"ping", "list_sources", "get_source", "list_threads", "ask"}:
+            self._refresh_if_storage_changed()
         if command == "ping":
             return self._response(
                 request_id,
@@ -61,6 +68,46 @@ class FactQueryService:
             )
         if command == "reload":
             return self._response(request_id, {"status": "reloaded", **self.reload()})
+        if command == "list_sources":
+            return self._response(
+                request_id,
+                {
+                    "sources": self._list_sources(
+                        source_type=str(request.get("source_type") or "").strip() or None,
+                    ),
+                },
+            )
+        if command == "get_source":
+            source_id = str(request.get("source_id") or "").strip()
+            if not source_id:
+                return self._response(request_id, error="`source_id` is required for `get_source`.")
+            result = self._get_source(source_id)
+            if result is None:
+                return self._response(request_id, error=f"No source matched `{source_id}`.")
+            return self._response(request_id, result)
+        if command == "rebuild":
+            if not self.store:
+                return self._response(request_id, error="`rebuild` requires Postgres-backed storage.")
+            source_type = str(request.get("source_type") or "").strip() or None
+            source_document_ids = request.get("source_document_ids") or []
+            if source_document_ids and not isinstance(source_document_ids, list):
+                return self._response(request_id, error="`source_document_ids` must be an array when provided.")
+            orchestrator = IngestionOrchestrator(
+                store=self.store,
+                connectors=[],
+                normalizers=default_normalizers(),
+            )
+            result = orchestrator.rebuild_sources(
+                source_document_ids=[str(item) for item in source_document_ids] or None,
+                source_type=source_type,
+            )
+            reload_result = self.reload()
+            return self._response(request_id, {"status": "rebuilt", **result, "reload": reload_result})
+        if command == "ingestion_status":
+            if not self.store:
+                return self._response(request_id, error="`ingestion_status` requires Postgres-backed storage.")
+            limit = int(request.get("limit") or 10)
+            return self._response(request_id, {"runs": self.store.load_ingestion_runs(limit=limit)})
         if command == "list_threads":
             return self._response(
                 request_id,
@@ -81,6 +128,14 @@ class FactQueryService:
         if command == "shutdown":
             return self._response(request_id, {"status": "shutting_down", "shutdown": True})
         return self._response(request_id, error=f"Unknown command: {command or '<empty>'}")
+
+    def _refresh_if_storage_changed(self) -> None:
+        if not self.store:
+            return
+        current_revision = self.store.current_storage_revision()
+        if current_revision == self._storage_revision:
+            return
+        self.reload()
 
     def serve_forever(self) -> None:
         for raw_line in sys.stdin:
@@ -140,6 +195,62 @@ class FactQueryService:
         if self.vector_index_dir is None:
             return None
         return load_vector_index(self.vector_index_dir)
+
+    def _list_sources(self, *, source_type: str | None = None) -> list[dict[str, Any]]:
+        if self.store:
+            documents = self.store.load_source_documents(source_type=source_type)
+            return [
+                {
+                    "source_id": document.source_id,
+                    "source_type": document.source_type,
+                    "title": document.title,
+                    "workspace_id": document.workspace_id,
+                    "updated_at": document.updated_at,
+                    "status": document.status,
+                    "participants": list(document.participants),
+                    "source_url": document.source_url,
+                }
+                for document in documents
+            ]
+        bundles = self.bundles
+        if source_type:
+            bundles = [bundle for bundle in bundles if bundle.source_document.source_type == source_type]
+        return [
+            {
+                "source_id": bundle.source_document.source_id,
+                "source_type": bundle.source_document.source_type,
+                "title": bundle.source_document.title,
+                "participants": list(bundle.source_document.participants),
+            }
+            for bundle in bundles
+        ]
+
+    def _get_source(self, source_id: str) -> dict[str, Any] | None:
+        if self.store:
+            document = self.store.load_source_document(source_id)
+            if document is None:
+                return None
+            fragments = [fragment.to_dict() for fragment in self.store.load_source_fragments(source_id)]
+            bundle = next(
+                (bundle for bundle in self.bundles if bundle.source_document.source_id == source_id),
+                None,
+            )
+            return {
+                "source_document": document.to_dict(),
+                "fragments": fragments,
+                "bundle": bundle.to_dict() if bundle else None,
+            }
+        bundle = next(
+            (bundle for bundle in self.bundles if bundle.source_document.source_id == source_id),
+            None,
+        )
+        if bundle is None:
+            return None
+        return {
+            "source_document": bundle.source_document.to_dict(),
+            "fragments": [turn.to_dict() for turn in bundle.turns],
+            "bundle": bundle.to_dict(),
+        }
 
     def _response(
         self,

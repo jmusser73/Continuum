@@ -190,6 +190,41 @@ class FactMemoryMCPServer:
             result = self.service.handle_request({"command": "reload"})
             return self._tool_result(result, is_error=not bool(result.get("ok")))
 
+        if tool_name == "memory.list_sources":
+            result = self.service.handle_request(
+                {
+                    "command": "list_sources",
+                    "source_type": str(arguments.get("source_type") or "").strip() or None,
+                }
+            )
+            return self._tool_result(result, is_error=not bool(result.get("ok")))
+
+        if tool_name == "memory.get_source":
+            source_id = str(arguments.get("source_id") or "").strip()
+            if not source_id:
+                raise ValueError("`source_id` is required.")
+            result = self.service.handle_request({"command": "get_source", "source_id": source_id})
+            return self._tool_result(result, is_error=not bool(result.get("ok")))
+
+        if tool_name == "memory.rebuild":
+            result = self.service.handle_request(
+                {
+                    "command": "rebuild",
+                    "source_type": str(arguments.get("source_type") or "").strip() or None,
+                    "source_document_ids": arguments.get("source_document_ids") or [],
+                }
+            )
+            return self._tool_result(result, is_error=not bool(result.get("ok")))
+
+        if tool_name == "memory.ingestion_status":
+            result = self.service.handle_request(
+                {
+                    "command": "ingestion_status",
+                    "limit": arguments.get("limit") or 10,
+                }
+            )
+            return self._tool_result(result, is_error=not bool(result.get("ok")))
+
         raise ValueError(f"Unknown tool: {tool_name or '<empty>'}")
 
     def _tool_definitions(self) -> list[dict[str, Any]]:
@@ -241,6 +276,55 @@ class FactMemoryMCPServer:
                 "inputSchema": {
                     "type": "object",
                     "properties": {},
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "memory.list_sources",
+                "description": "List normalized source documents available in memory storage.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "source_type": {"type": "string", "description": "Optional exact source type filter."},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "memory.get_source",
+                "description": "Return a normalized source document, its fragments, and the current fact bundle.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "source_id": {"type": "string"},
+                    },
+                    "required": ["source_id"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "memory.rebuild",
+                "description": "Rebuild canonical facts and derived views from normalized source documents in Postgres.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "source_type": {"type": "string"},
+                        "source_document_ids": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                        },
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "memory.ingestion_status",
+                "description": "Return recent ingestion stage runs and their status from Postgres-backed storage.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "limit": {"type": "integer", "minimum": 1},
+                    },
                     "additionalProperties": False,
                 },
             },

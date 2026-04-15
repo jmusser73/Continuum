@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import difflib
+import json
+import os
 import re
 from typing import Any
 
@@ -15,6 +17,9 @@ def call_llm(prompt: str) -> dict[str, Any]:
             "Return valid JSON only. Do not over-extract."
         ),
         user_prompt=prompt,
+        ollama_model_env_var="EXTRACTOR_OLLAMA_MODEL",
+        timeout_seconds=_extractor_llm_timeout_seconds(),
+        max_retries=_extractor_llm_max_retries(),
     )
 
 
@@ -126,11 +131,15 @@ Transcript:
 
 
 def _topic_seed_prompt(transcript: str, context_data: dict[str, Any]) -> str:
+    anchor_hints = _explicit_topic_anchor_hints(transcript)
     return f"""
 Extract durable topic candidates from the transcript below.
 
 Meeting context:
 {json.dumps(context_data, indent=2)}
+
+Explicit anchor candidates from transcript surface forms:
+{json.dumps(anchor_hints, indent=2)}
 
 Return JSON with this shape:
 {{
@@ -145,6 +154,7 @@ Rules:
 - Topics should be meaningful and durable, not every tangent.
 - If the transcript contains multiple durable threads, keep them as separate topics instead of collapsing them.
 - Prefer topic names anchored to concrete nouns from the transcript such as company names, projects, policies, launch dates, incidents, or role expectations.
+- When the transcript explicitly names a project, initiative, product, workflow, or program, preserve that exact surface name as a topic when it is durable.
 - Avoid generic labels like "Overview", "Discussion", "Career Transition", or "General Update" when a more specific label is available.
 
 Transcript:
@@ -352,6 +362,17 @@ def _topic_normalization_prompt(
     action_items: list[ActionItem],
     open_questions: list[OpenQuestion],
 ) -> str:
+    anchor_hints = _explicit_topic_anchor_hints(transcript)
+    transcript_excerpt = _focused_transcript_excerpt(
+        transcript,
+        anchor_terms=[
+            *anchor_hints,
+            *[topic.get("name") for topic in _as_list(topic_seed_data.get("topics")) if isinstance(topic, dict)],
+            *[decision.text for decision in decisions],
+            *[action_item.task for action_item in action_items],
+            *[question.question for question in open_questions],
+        ],
+    )
     structured_data = {
         "decisions": [decision.to_dict() for decision in decisions],
         "action_items": [action_item.to_dict() for action_item in action_items],
@@ -365,6 +386,9 @@ Meeting context:
 
 Topic candidates:
 {json.dumps(topic_seed_data, indent=2)}
+
+Explicit anchor candidates from transcript surface forms:
+{json.dumps(anchor_hints, indent=2)}
 
 Validated entities:
 {json.dumps(structured_data, indent=2)}
@@ -383,13 +407,14 @@ Rules:
 - Produce 1 to 5 durable topics.
 - Ensure that every validated decision, action item, or open question fits naturally under at least one topic.
 - Prefer concrete, reusable topic names anchored to transcript nouns such as projects, launches, incidents, policies, hiring steps, or role expectations.
+- If the transcript explicitly names a durable initiative or project, keep that exact name instead of replacing it with a broader abstraction.
 - Separate background context from operational topics when both are durable.
 - Avoid generic names like "Task Assignments", "Discussion", "Overview", or "General Update" unless the transcript truly has no more specific anchor.
 - Prefer fewer, clearer topics over many overlapping ones.
 - Return JSON only.
 
-Transcript:
-{transcript}
+Focused transcript excerpts:
+{transcript_excerpt}
 """.strip()
 
 
@@ -401,6 +426,15 @@ def _summary_synthesis_prompt(
     action_items: list[ActionItem],
     open_questions: list[OpenQuestion],
 ) -> str:
+    transcript_excerpt = _focused_transcript_excerpt(
+        transcript,
+        anchor_terms=[
+            *[topic.name for topic in topics],
+            *[decision.text for decision in decisions],
+            *[action_item.task for action_item in action_items],
+            *[question.question for question in open_questions],
+        ],
+    )
     structured_data = {
         "topics": [topic.to_dict() for topic in topics],
         "decisions": [decision.to_dict() for decision in decisions],
@@ -428,8 +462,8 @@ Rules:
 - Keep the summary concise and factual.
 - Return JSON only.
 
-Transcript:
-{transcript}
+Focused transcript excerpts:
+{transcript_excerpt}
 """.strip()
 
 
@@ -507,6 +541,46 @@ def _optional_text(value: Any) -> str | None:
     return text or None
 
 
+def _extractor_llm_timeout_seconds() -> float | None:
+    raw = str(os.getenv("EXTRACTOR_LLM_TIMEOUT_SECONDS", "25")).strip()
+    if not raw:
+        return None
+    try:
+        return max(1.0, float(raw))
+    except ValueError:
+        return 25.0
+
+
+def _extractor_llm_max_retries() -> int:
+    raw = str(os.getenv("EXTRACTOR_LLM_MAX_RETRIES", "1")).strip()
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return 1
+
+
+def _explicit_topic_anchor_hints(transcript: str) -> list[str]:
+    hints: list[str] = []
+    seen: set[str] = set()
+
+    def add(value: str) -> None:
+        cleaned = _clean_text(value)
+        normalized = _normalize(cleaned)
+        if not cleaned or not normalized or normalized in seen:
+            return
+        seen.add(normalized)
+        hints.append(cleaned)
+
+    for match in re.finditer(r"\b(Project\s+[A-Z][A-Za-z0-9_-]+(?:\s+[A-Z][A-Za-z0-9_-]+){0,3})\b", transcript):
+        add(match.group(1))
+    for match in re.finditer(r"\b([A-Z]{2,6})\b", transcript):
+        token = match.group(1)
+        if token in {"I", "HR"}:
+            continue
+        add(token)
+    return hints[:12]
+
+
 def _dedupe_topics(topics: list[Topic]) -> list[Topic]:
     seen: set[str] = set()
     deduped: list[Topic] = []
@@ -534,6 +608,69 @@ def _dedupe_strings(values: list[Any]) -> list[str]:
         seen.add(key)
         deduped.append(text)
     return deduped
+
+
+def _focused_transcript_excerpt(
+    transcript: str,
+    *,
+    anchor_terms: list[str] | None = None,
+    max_chars: int = 4500,
+) -> str:
+    cleaned = _clean_text(transcript)
+    if len(cleaned) <= max_chars:
+        return cleaned
+
+    lines = [line.strip() for line in cleaned.splitlines() if line.strip()]
+    if len(lines) <= 1:
+        return cleaned[:max_chars]
+
+    normalized_terms = [
+        _normalize_for_match(term)
+        for term in (anchor_terms or [])
+        if _normalize_for_match(term)
+    ]
+    selected_indices: set[int] = set()
+
+    for index in range(min(3, len(lines))):
+        selected_indices.add(index)
+    for index in range(max(0, len(lines) - 3), len(lines)):
+        selected_indices.add(index)
+
+    scored_lines: list[tuple[int, int]] = []
+    for index, line in enumerate(lines):
+        normalized_line = _normalize_for_match(line)
+        score = 0
+        for term in normalized_terms:
+            if term and term in normalized_line:
+                score += 5
+        if _decision_fragment_has_cue(line):
+            score += 3
+        if _action_text_has_commitment_cue(line):
+            score += 3
+        if "?" in line:
+            score += 1
+        if score > 0:
+            scored_lines.append((score, index))
+
+    for _, index in sorted(scored_lines, reverse=True):
+        selected_indices.add(index)
+        excerpt = "\n".join(lines[i] for i in sorted(selected_indices))
+        if len(excerpt) >= max_chars:
+            break
+
+    ordered_lines = [lines[index] for index in sorted(selected_indices)]
+    excerpt_lines: list[str] = []
+    total_chars = 0
+    for line in ordered_lines:
+        projected = total_chars + len(line) + (1 if excerpt_lines else 0)
+        if projected > max_chars:
+            break
+        excerpt_lines.append(line)
+        total_chars = projected
+
+    if not excerpt_lines:
+        return cleaned[:max_chars]
+    return "\n".join(excerpt_lines)
 
 
 def _drop_empty(items: list[Any], field_name: str) -> list[Any]:
@@ -583,6 +720,8 @@ def _filter_action_items(action_items: list[ActionItem]) -> list[ActionItem]:
             continue
         if not item.evidence:
             continue
+        if not _action_item_has_commitment_signal(item):
+            continue
         key = f"{task.casefold()}|{(item.owner or '').casefold()}"
         if key in seen:
             continue
@@ -590,7 +729,7 @@ def _filter_action_items(action_items: list[ActionItem]) -> list[ActionItem]:
         item.task = task
         filtered.append(item)
 
-    return filtered
+    return _collapse_action_item_variants(filtered)
 
 
 def _filter_open_questions(
@@ -667,6 +806,10 @@ def _recover_open_questions_from_turns(
 
 def _normalize_space(text: str) -> str:
     return " ".join(text.split())
+
+
+def _normalize(text: str) -> str:
+    return _normalize_for_match(_clean_text(text))
 
 
 def _decision_has_decision_cue(decision: Decision) -> bool:
@@ -895,18 +1038,7 @@ def _split_sentences(text: str) -> list[str]:
 
 
 def _sentence_looks_like_action_item(sentence: str) -> bool:
-    normalized = _normalize_for_match(sentence)
-    action_starts = (
-        "i ll ",
-        "i will ",
-        "we ll ",
-        "we will ",
-        "let me ",
-        "please ",
-        "have ",
-        "ask ",
-    )
-    return normalized.startswith(action_starts)
+    return _action_text_has_commitment_cue(sentence)
 
 
 def _sentence_to_action_task(sentence: str) -> str:
@@ -984,15 +1116,18 @@ def _find_best_turn_match(
     fragments = _candidate_fragments(item, text_field)
     best_turn: dict[str, Any] | None = None
     best_score = 0.0
+    expected_speaker = _speaker_from_evidence(getattr(item, "evidence", None))
 
     for fragment in fragments:
         for turn in turns:
             score = _match_score(fragment, turn.get("message", ""))
+            score *= _anchor_alignment_factor(item, fragment, turn, expected_speaker=expected_speaker)
             if score > best_score:
                 best_score = score
                 best_turn = turn
 
-    if best_score < 0.55:
+    threshold = 0.7 if isinstance(item, Decision) else 0.55
+    if best_score < threshold:
         return None
     return best_turn
 
@@ -1057,6 +1192,44 @@ def _match_score(fragment: str, message: str) -> float:
     return max(overlap, sequence)
 
 
+def _anchor_alignment_factor(
+    item: Any,
+    fragment: str,
+    turn: dict[str, Any],
+    *,
+    expected_speaker: str | None,
+) -> float:
+    factor = 1.0
+    turn_speaker = _clean_text(turn.get("speaker"))
+    if expected_speaker and turn_speaker and expected_speaker.casefold() != turn_speaker.casefold():
+        factor *= 0.25
+    message = _clean_text(turn.get("message"))
+    if isinstance(item, Decision) and _decision_fragment_has_cue(fragment) and not _turn_has_decision_cue(message):
+        factor *= 0.25
+    if isinstance(item, ActionItem) and _action_fragment_has_cue(fragment) and not _turn_has_action_cue(message):
+        factor *= 0.35
+    return factor
+
+
+def _decision_fragment_has_cue(text: str) -> bool:
+    return any(
+        cue in _normalize_for_match(text)
+        for cue in ("move forward", "let s", "we ll", "we will", "approve", "approved", "fast track", "go with")
+    )
+
+
+def _turn_has_decision_cue(text: str) -> bool:
+    return _decision_fragment_has_cue(text)
+
+
+def _action_fragment_has_cue(text: str) -> bool:
+    return _action_text_has_commitment_cue(text)
+
+
+def _turn_has_action_cue(text: str) -> bool:
+    return _action_text_has_commitment_cue(text)
+
+
 def _normalize_for_match(text: str) -> str:
     lowered = text.casefold()
     cleaned = re.sub(r"[^a-z0-9\s]", " ", lowered)
@@ -1076,4 +1249,116 @@ def _infer_action_item_owner(
         return speaker
     if message_norm.startswith("let me "):
         return speaker
+    if message_norm.startswith("i can ") or message_norm.startswith("we can "):
+        return speaker
     return None
+
+
+def _action_item_has_commitment_signal(item: ActionItem) -> bool:
+    evidence_text = _extract_message_from_evidence(item.evidence)
+    combined = " ".join(part for part in (item.task, evidence_text) if part)
+    if not _action_text_has_commitment_cue(combined):
+        return False
+    evidence_norm = _normalize_for_match(evidence_text)
+    if evidence_norm in {"and", "okay", "ok", "yep", "yeah"}:
+        return False
+    return True
+
+
+def _collapse_action_item_variants(action_items: list[ActionItem]) -> list[ActionItem]:
+    grouped: dict[str, list[ActionItem]] = {}
+    for item in action_items:
+        key = "|".join(
+            [
+                _normalize_for_match(item.evidence or ""),
+                _normalize_for_match(item.timestamp or ""),
+            ]
+        )
+        grouped.setdefault(key, []).append(item)
+
+    collapsed: list[ActionItem] = []
+    for group in grouped.values():
+        if len(group) == 1:
+            collapsed.extend(group)
+            continue
+        scored = sorted(
+            (
+                (_action_item_quality_score(item), item)
+                for item in group
+            ),
+            key=lambda pair: pair[0],
+            reverse=True,
+        )
+        best_score = scored[0][0]
+        for score, item in scored:
+            if score < best_score - 2:
+                continue
+            collapsed.append(item)
+    return collapsed
+
+
+def _action_item_quality_score(item: ActionItem) -> int:
+    task_norm = _normalize_for_match(item.task or "")
+    score = 0
+    if item.owner:
+        score += 3
+    if task_norm and not re.search(r"\b(i|we|you|he|she|they)\b", task_norm):
+        score += 2
+    if task_norm and not re.search(r"\b(i ll|i will|we ll|we will|you ll|he ll|they ll)\b", task_norm):
+        score += 2
+    if re.search(r"\b(probably|maybe|might|could|should)\b", task_norm):
+        score -= 3
+    if re.search(r"\b(i ll|i will|we ll|we will|you ll|he ll|they ll)\b", task_norm):
+        score -= 3
+    if len(task_norm.split()) >= 4:
+        score += 1
+    return score
+
+
+def _action_text_has_commitment_cue(text: str) -> bool:
+    normalized = _normalize_for_match(text)
+    if not normalized:
+        return False
+    sentence_starts = (
+        "i ll ",
+        "i will ",
+        "we ll ",
+        "we will ",
+        "let me ",
+        "please ",
+        "have ",
+        "ask ",
+        "i can ",
+        "we can ",
+    )
+    if normalized.startswith(sentence_starts):
+        return True
+    sentence_cues = (
+        " i ll ",
+        " i will ",
+        " we ll ",
+        " we will ",
+        " let me ",
+        " i can ",
+        " we can ",
+        " i ll make sure ",
+        " i will make sure ",
+        " we can probably ",
+        " i can send ",
+        " i will send ",
+        " i ll send ",
+        " i will email ",
+        " i ll email ",
+        " i will tell ",
+        " i ll tell ",
+        " i will have ",
+        " i ll have ",
+        " i will ask ",
+        " i ll ask ",
+        " reach out ",
+        " follow up ",
+        " fast track ",
+        " get on that ",
+    )
+    padded = f" {normalized} "
+    return any(cue in padded for cue in sentence_cues)

@@ -61,6 +61,34 @@ class CallJsonLlmRetryTests(unittest.TestCase):
         self.assertEqual(1, raised.exception.attempt_count)
         self.assertEqual(1, attempts["count"])
 
+    @patch.dict(
+        os.environ,
+        {
+            "LLM_BACKEND": "ollama",
+            "OLLAMA_MODEL": "local-qwen",
+            "EXTRACTOR_OLLAMA_MODEL": "gemma4:31b-cloud",
+        },
+        clear=False,
+    )
+    def test_extractor_specific_ollama_model_override_wins_over_generic_model(self) -> None:
+        captured: dict[str, object] = {}
+
+        def fake_call(**kwargs: object) -> dict[str, object]:
+            captured.update(kwargs)
+            return {"ok": True}
+
+        with patch("llm_backend._call_ollama", side_effect=fake_call):
+            result = call_json_llm(
+                system_prompt="system",
+                user_prompt="user",
+                ollama_model="gemma4:31b-cloud",
+                ollama_model_env_var="EXTRACTOR_OLLAMA_MODEL",
+            )
+
+        self.assertEqual({"ok": True}, result)
+        self.assertEqual("EXTRACTOR_OLLAMA_MODEL", captured["model_env_var"])
+        self.assertEqual("gemma4:31b-cloud", captured["default_model"])
+
 
 if __name__ == "__main__":
     unittest.main()

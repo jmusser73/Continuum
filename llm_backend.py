@@ -48,6 +48,7 @@ def call_json_llm(
     user_prompt: str,
     openai_model: str = "gpt-4.1-mini",
     ollama_model: str = DEFAULT_OLLAMA_CHAT_MODEL,
+    ollama_model_env_var: str | None = None,
     timeout_seconds: float | None = None,
     max_retries: int = 0,
     retry_backoff_seconds: float = 0.5,
@@ -61,6 +62,7 @@ def call_json_llm(
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
                 default_model=ollama_model,
+                model_env_var=ollama_model_env_var,
                 timeout_seconds=timeout_seconds,
             ),
             max_retries=max_retries,
@@ -177,9 +179,13 @@ def _call_ollama(
     system_prompt: str,
     user_prompt: str,
     default_model: str,
+    model_env_var: str | None = None,
     timeout_seconds: float | None = None,
 ) -> dict[str, Any]:
-    model = os.getenv("OLLAMA_MODEL", default_model or DEFAULT_OLLAMA_CHAT_MODEL)
+    if model_env_var:
+        model = os.getenv(model_env_var) or default_model or DEFAULT_OLLAMA_CHAT_MODEL
+    else:
+        model = os.getenv("OLLAMA_MODEL", default_model or DEFAULT_OLLAMA_CHAT_MODEL)
     base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
     payload = {
         "model": model,

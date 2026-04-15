@@ -301,6 +301,25 @@ def route_query(
     exact_thread = exact_thread_candidates[0] if exact_thread_candidates else None
     exact_source = exact_source_candidates[0] if exact_source_candidates else None
 
+    if _prefer_exact_source_over_thread(question, exact_thread, exact_source):
+        explicit_only = bool(exact_source.get("explicit_scope_bonus"))
+        selected_bundles = _selected_exact_source_bundles(exact_source_candidates, explicit_only=explicit_only)
+        if explicit_only:
+            preference_reason = "Question explicitly scoped retrieval to a source document."
+        else:
+            preference_reason = "Question asked for a speaker-specific statement and this source contains the best grounded turn."
+        return {
+            "path": "source",
+            "path_mode": "exact_source",
+            "confidence": exact_source["confidence"],
+            "escalated": False,
+            "reasons": exact_source["reasons"] + [preference_reason],
+            "gate_recommendation": gate_recommendation,
+            "diagnostics": diagnostics,
+            "source_bundles": selected_bundles,
+            "timing_ms": _finalize_timing(diagnostics, route_start),
+        }
+
     if exact_thread and exact_thread["confidence"] == "high" and mode != "auto":
         matched = [item["view"] for item in exact_thread_candidates[:3]]
         primary_bundles = _bundles_for_view(bundles, exact_thread["view"])
@@ -348,7 +367,7 @@ def route_query(
                 "reasons": exact_source["reasons"] + ["Calibrated gate accepted the exact source fallback."],
                 "gate_recommendation": gate_recommendation,
                 "diagnostics": diagnostics,
-                "source_bundles": [item["bundle"] for item in exact_source_candidates[:3]],
+                "source_bundles": _selected_exact_source_bundles(exact_source_candidates),
                 "timing_ms": _finalize_timing(diagnostics, route_start),
             }
         mode = "semantic"
@@ -381,7 +400,7 @@ def route_query(
                 "reasons": exact_source["reasons"],
                 "gate_recommendation": gate_recommendation,
                 "diagnostics": diagnostics,
-                "source_bundles": [item["bundle"] for item in exact_source_candidates[:3]],
+                "source_bundles": _selected_exact_source_bundles(exact_source_candidates),
                 "timing_ms": _finalize_timing(diagnostics, route_start),
             }
         return {
@@ -469,7 +488,7 @@ def route_query(
             "reasons": (exact_source["reasons"] + ["Semantic escalation produced no stronger source match."]),
             "gate_recommendation": gate_recommendation,
             "diagnostics": diagnostics,
-            "source_bundles": [item["bundle"] for item in exact_source_candidates[:3]],
+            "source_bundles": _selected_exact_source_bundles(exact_source_candidates),
             "timing_ms": _finalize_timing(diagnostics, route_start),
         }
 
@@ -560,15 +579,19 @@ def score_exact_source_candidates(
         rank = _bundle_match_score(bundle, normalized_question)
         if rank <= 0:
             continue
+        explicit_scope_bonus = 3 if _question_explicitly_targets_source_bundle(question, bundle) else 0
         source_bonus = 1 if _bundle_has_sources(bundle, question, intent) else 0
-        score = rank + source_bonus
+        speaker_turn_bonus = _source_grounded_turn_bonus(bundle, question)
+        score = rank + source_bonus + explicit_scope_bonus + speaker_turn_bonus
         candidates.append(
             {
                 "bundle": bundle,
                 "score": score,
+                "explicit_scope_bonus": explicit_scope_bonus,
                 "source_bonus": source_bonus,
+                "speaker_turn_bonus": speaker_turn_bonus,
                 "confidence": "medium",
-                "reasons": _exact_source_reasons(bundle, rank, source_bonus),
+                "reasons": _exact_source_reasons(bundle, rank, source_bonus, explicit_scope_bonus, speaker_turn_bonus),
             }
         )
     candidates.sort(key=lambda item: item["score"], reverse=True)
@@ -613,6 +636,7 @@ def source_bundle_summary(bundle: FactBundle) -> dict[str, Any]:
         "source_type": bundle.source_document.source_type,
         "title": bundle.source_document.title,
         "participants": list(bundle.source_document.participants),
+        "provenance_label": _render_source_bundle_label(bundle),
     }
 
 
@@ -652,7 +676,7 @@ def build_thread_context_payload(
         "direct_state": _dedupe_texts(direct_state),
         "broader_context": _dedupe_texts(broader_context),
         "authority_signals": [],
-        "evidence": evidence[:6],
+        "evidence": [_annotate_source_payload(item) for item in evidence[:6]],
     }
 
 
@@ -673,7 +697,7 @@ def build_source_context_payload(
         "direct_state": _dedupe_texts([_claim_text_with_status(claim) for claim in relevant[:6]]),
         "broader_context": _dedupe_texts(broader_context),
         "authority_signals": [],
-        "evidence": collect_source_bundle_sources(bundles, question, intent)[:6],
+        "evidence": [_annotate_source_payload(item) for item in collect_source_bundle_sources(bundles, question, intent)[:6]],
     }
 
 
@@ -761,47 +785,35 @@ def collect_thread_sources(
     supplemental_bundles = supplemental_bundles or []
     collected: list[dict[str, Any]] = []
     claims = _prioritized_current_claims(view) if intent != "changes" else view.history[-6:]
-    seen: set[tuple[str, str | None, str | None]] = set()
+    seen: set[tuple[str, str | None, str | None, str | None]] = set()
     if view.thread_type == "person" and intent != "changes":
         person_claims = _sorted_person_claims(
             [claim for claim in view.current_claims if claim.get("claim_type") == "person_context"]
         )
         for claim in person_claims:
             for source in claim.get("source_refs", []):
-                key = (
-                    str(source.get("source_id")),
-                    str(source.get("timestamp")),
-                    str(source.get("evidence")),
-                )
+                key = _source_ref_key(source)
                 if key in seen:
                     continue
                 seen.add(key)
-                collected.append(source)
+                collected.append(_annotate_source_payload(source))
     for claim in claims:
         for source in claim.get("source_refs", []):
-            key = (
-                str(source.get("source_id")),
-                str(source.get("timestamp")),
-                str(source.get("evidence")),
-            )
+            key = _source_ref_key(source)
             if key in seen:
                 continue
             seen.add(key)
-            collected.append(source)
+            collected.append(_annotate_source_payload(source))
     if (collected and not supplemental_bundles) or intent == "changes":
         return collected
 
     for claim in reversed(view.history):
         for source in claim.get("source_refs", []):
-            key = (
-                str(source.get("source_id")),
-                str(source.get("timestamp")),
-                str(source.get("evidence")),
-            )
+            key = _source_ref_key(source)
             if key in seen:
                 continue
             seen.add(key)
-            collected.append(source)
+            collected.append(_annotate_source_payload(source))
             if len(collected) >= 3:
                 return _extend_with_context_sources(
                     collected,
@@ -1223,6 +1235,8 @@ def render_source_bundle_answer(bundles: list[FactBundle], question: str, intent
         return "No matching source-local facts found."
 
     relevant = _collect_relevant_bundle_claims(bundles, question, intent)
+    matched_claims = _collect_query_matched_bundle_claims(bundles, question, intent)
+    turn_snippets = _relevant_turn_snippets(bundles, question, limit=3)
     source_ids = [bundle.source_document.source_id for bundle in bundles]
     source_label = ", ".join(source_ids)
     if intent == "changes":
@@ -1265,6 +1279,26 @@ def render_source_bundle_answer(bundles: list[FactBundle], question: str, intent
         (bundle.source_document.summary.strip() for bundle in reversed(bundles) if bundle.source_document.summary.strip()),
         "",
     )
+    if turn_snippets:
+        if _question_requests_speaker_statement(question) and turn_snippets[0].get("speaker_match"):
+            return (
+                f"No stable thread view matched yet. Grounded source turn from {source_label}: "
+                f"{_render_turn_snippet(turn_snippets[0])}."
+            )
+        grounded = "; ".join(_render_turn_snippet(turn) for turn in turn_snippets[:3])
+        details = matched_claims or relevant
+        if details:
+            fact_details = "; ".join(_claim_text_with_status(claim) for claim in details[:3])
+            return (
+                f"No stable thread view matched yet. Grounded source turns from {source_label}: "
+                f"{grounded} Additional current facts: {fact_details}."
+            )
+        if latest_summary:
+            return (
+                f"No stable thread view matched yet. Grounded source turns from {source_label}: "
+                f"{grounded} Source summary: {latest_summary}"
+            )
+        return f"No stable thread view matched yet. Grounded source turns from {source_label}: {grounded}."
     if relevant:
         details = "; ".join(_claim_text_with_status(claim) for claim in relevant[:4])
         if latest_summary:
@@ -1284,19 +1318,15 @@ def render_source_bundle_answer(bundles: list[FactBundle], question: str, intent
 
 def collect_source_bundle_sources(bundles: list[FactBundle], question: str, intent: str) -> list[dict[str, Any]]:
     collected: list[dict[str, Any]] = []
-    seen: set[tuple[str, str | None, str | None]] = set()
+    seen: set[tuple[str, str | None, str | None, str | None]] = set()
     for claim in _collect_relevant_bundle_claims(bundles, question, intent):
         for source in claim.source_refs:
             source_dict = source.to_dict()
-            key = (
-                str(source_dict.get("source_id")),
-                str(source_dict.get("timestamp")),
-                str(source_dict.get("evidence")),
-            )
+            key = _source_ref_key(source_dict)
             if key in seen:
                 continue
             seen.add(key)
-            collected.append(source_dict)
+            collected.append(_annotate_source_payload(source_dict))
     return collected
 
 
@@ -1315,13 +1345,13 @@ def _thread_match_rank(view: ThreadView, normalized_question: str, intent: str) 
     question_tokens = set(normalized_question.split())
     if display_tokens and display_tokens.issubset(question_tokens):
         return 2
-    if view.thread_type == "person" and question_terms and question_terms.issubset(display_tokens):
+    if question_terms and question_terms.issubset(display_tokens):
         return 2
     thread_terms = _thread_match_terms(view)
     overlap = len(question_terms & thread_terms)
     if overlap >= 3:
         return 3
-    if overlap >= 1:
+    if _content_overlap_supports_exact_thread(question_terms, overlap):
         return 1
     if view.thread_type == "source_local_fallback":
         return -1
@@ -1579,7 +1609,10 @@ def _semantic_select_source_bundles(
 
 
 def _bundle_match_score(bundle: FactBundle, normalized_question: str) -> int:
+    title = _normalize(bundle.source_document.title)
     summary = _normalize(bundle.source_document.summary)
+    if normalized_question and title and normalized_question in title:
+        return 4
     if normalized_question and summary and normalized_question in summary:
         return 3
 
@@ -1587,10 +1620,43 @@ def _bundle_match_score(bundle: FactBundle, normalized_question: str) -> int:
     if not question_terms:
         return 0
 
-    claim_text = " ".join(_normalize(claim.text) for claim in bundle.claims)
-    turn_text = " ".join(_normalize(turn.text) for turn in bundle.turns)
-    matched = sum(1 for term in question_terms if term in claim_text or term in summary or term in turn_text)
-    return matched
+    bundle_text = _bundle_match_text(bundle)
+    bundle_terms = _bundle_match_terms(bundle)
+    matched = len(set(question_terms) & bundle_terms)
+    phrase_bonus = 2 if _query_phrase_overlap(bundle_text, question_terms) else 0
+    if not _content_overlap_supports_exact_source(question_terms, matched, phrase_bonus > 0):
+        return 0
+    return matched + phrase_bonus
+
+
+def _source_grounded_turn_bonus(bundle: FactBundle, question: str) -> int:
+    if not _question_requests_speaker_statement(question):
+        return 0
+    ordered_question_terms = _meaningful_terms(_normalize(question))
+    question_terms = set(ordered_question_terms)
+    if not ordered_question_terms:
+        return 0
+
+    best_score = 0
+    for turn in bundle.turns:
+        speaker_terms = set(_meaningful_terms(_normalize(turn.speaker or "")))
+        speaker_overlap = len(question_terms & speaker_terms)
+        if speaker_overlap <= 0:
+            continue
+        turn_text = _normalize(turn.text or "")
+        if not turn_text:
+            continue
+        content_overlap = len(question_terms & set(_meaningful_terms(turn_text)))
+        if content_overlap <= 0:
+            continue
+        phrase_bonus = 1 if _query_phrase_overlap(turn_text, ordered_question_terms) else 0
+        best_score = max(best_score, content_overlap + phrase_bonus + speaker_overlap)
+
+    if best_score >= 4:
+        return 3
+    if best_score >= 2:
+        return 2
+    return 0
 
 
 def _bundle_claims_for_intent(bundle: FactBundle, intent: str) -> list[Any]:
@@ -1786,6 +1852,7 @@ def _candidate_diagnostics(
         diagnostics.update(
             {
                 "source_id": top["bundle"].source_document.source_id,
+                "explicit_scope_bonus": top.get("explicit_scope_bonus", 0),
                 "source_bonus": top.get("source_bonus", 0),
             }
         )
@@ -1844,11 +1911,87 @@ def _exact_source_reasons(
     bundle: FactBundle,
     rank: int,
     source_bonus: int,
+    explicit_scope_bonus: int,
+    speaker_turn_bonus: int,
 ) -> list[str]:
     reasons = [f"Exact source match score {rank} for `{bundle.source_document.source_id}`."]
+    if explicit_scope_bonus:
+        reasons.append("Question explicitly names or scopes to this source document.")
     if source_bonus:
         reasons.append("Source bundle contains grounded evidence relevant to the question.")
+    if speaker_turn_bonus:
+        reasons.append("Source bundle contains a grounded speaker turn that matches the requested statement.")
     return reasons
+
+
+def _prefer_exact_source_over_thread(
+    question: str,
+    exact_thread: dict[str, Any] | None,
+    exact_source: dict[str, Any] | None,
+) -> bool:
+    if not exact_source:
+        return False
+    if exact_source.get("explicit_scope_bonus"):
+        if not exact_thread:
+            return True
+        return exact_source["score"] >= exact_thread["score"]
+    thread = exact_thread.get("view") if exact_thread else None
+    if _question_requests_speaker_statement(question) and getattr(thread, "thread_type", "") == "person":
+        if not exact_thread:
+            return True
+        if exact_source["score"] > exact_thread["score"]:
+            return True
+        if (exact_source.get("speaker_turn_bonus") or 0) > 0:
+            return exact_source["score"] >= exact_thread["score"]
+    return False
+
+
+def _selected_exact_source_bundles(
+    exact_source_candidates: list[dict[str, Any]],
+    *,
+    explicit_only: bool = False,
+) -> list[FactBundle]:
+    selected = exact_source_candidates
+    if explicit_only:
+        explicit = [item for item in exact_source_candidates if item.get("explicit_scope_bonus")]
+        if explicit:
+            selected = explicit
+    return [item["bundle"] for item in selected[:3]]
+
+
+def _question_explicitly_targets_source_bundle(question: str, bundle: FactBundle) -> bool:
+    normalized_question = _normalize(question)
+    if not normalized_question:
+        return False
+    source_terms = {
+        "source",
+        "document",
+        "doc",
+        "file",
+        "thread",
+        "email",
+        "transcript",
+        "meeting",
+        "message",
+    }
+    question_terms = set(_meaningful_terms(normalized_question))
+    if not question_terms & source_terms:
+        return False
+
+    title = _normalize(bundle.source_document.title)
+    source_id = _normalize(bundle.source_document.source_id)
+    source_type = _normalize(bundle.source_document.source_type)
+    aliases = [value for value in (title, source_id, source_type) if value]
+    for alias in aliases:
+        alias_terms = _meaningful_terms(alias)
+        if not alias_terms:
+            continue
+        alias_phrase = " ".join(alias_terms)
+        if alias_phrase and alias_phrase in normalized_question:
+            return True
+        if set(alias_terms).issubset(question_terms):
+            return True
+    return False
 
 
 def _semantic_routing_reasons(
@@ -2053,7 +2196,7 @@ def _dedupe_texts(values: list[str]) -> list[str]:
 
 def _extend_with_context_sources(
     collected: list[dict[str, Any]],
-    seen: set[tuple[str, str | None, str | None]],
+    seen: set[tuple[str, str | None, str | None, str | None]],
     primary_bundles: list[FactBundle],
     supplemental_bundles: list[FactBundle],
     question: str,
@@ -2063,34 +2206,28 @@ def _extend_with_context_sources(
     for claim in _collect_query_matched_bundle_claims(all_bundles, question, intent):
         for source in claim.source_refs:
             source_dict = source.to_dict()
-            key = (
-                str(source_dict.get("source_id")),
-                str(source_dict.get("timestamp")),
-                str(source_dict.get("evidence")),
-            )
+            key = _source_ref_key(source_dict)
             if key in seen:
                 continue
             seen.add(key)
-            collected.append(source_dict)
+            collected.append(_annotate_source_payload(source_dict))
             if len(collected) >= 6:
                 return collected
     for turn in _relevant_turn_snippets(all_bundles, question, limit=3):
         source_dict = {
             "source_id": turn["source_id"],
             "source_type": turn["source_type"],
+            "fragment_id": turn.get("fragment_id"),
             "timestamp": turn["timestamp"],
             "speaker": turn["speaker"],
+            "source_url": turn.get("source_url"),
             "evidence": turn["text"],
         }
-        key = (
-            str(source_dict.get("source_id")),
-            str(source_dict.get("timestamp")),
-            str(source_dict.get("evidence")),
-        )
+        key = _source_ref_key(source_dict)
         if key in seen:
             continue
         seen.add(key)
-        collected.append(source_dict)
+        collected.append(_annotate_source_payload(source_dict))
         if len(collected) >= 6:
             return collected
     for bundle in all_bundles:
@@ -2104,18 +2241,88 @@ def _extend_with_context_sources(
             "speaker": None,
             "evidence": summary,
         }
-        key = (
-            str(source_dict.get("source_id")),
-            str(source_dict.get("timestamp")),
-            str(source_dict.get("evidence")),
-        )
+        key = _source_ref_key(source_dict)
         if key in seen:
             continue
         seen.add(key)
-        collected.append(source_dict)
+        collected.append(_annotate_source_payload(source_dict))
         if len(collected) >= 6:
             return collected
     return collected
+
+
+def _source_ref_key(source: dict[str, Any]) -> tuple[str, str | None, str | None, str | None]:
+    return (
+        str(source.get("source_id")),
+        str(source.get("fragment_id")) if source.get("fragment_id") is not None else None,
+        str(source.get("timestamp")) if source.get("timestamp") is not None else None,
+        str(source.get("evidence")) if source.get("evidence") is not None else None,
+    )
+
+
+def _annotate_source_payload(source: dict[str, Any]) -> dict[str, Any]:
+    payload = dict(source)
+    payload["provenance_label"] = _render_source_provenance(payload)
+    return payload
+
+
+def _render_source_bundle_label(bundle: FactBundle) -> str:
+    source = bundle.source_document
+    title = source.title or source.source_id
+    source_type = source.source_type
+    if source_type == "meeting_transcript":
+        return f"Meeting transcript: {title}"
+    if source_type == "slack_thread":
+        return f"Slack thread: {title}"
+    if source_type == "doc":
+        return f"Document: {title}"
+    if source_type == "ticket":
+        return f"Ticket: {title}"
+    if source_type == "pull_request":
+        return f"Pull request: {title}"
+    if source_type == "email":
+        return f"Email thread: {title}"
+    return f"{source_type.replace('_', ' ').title()}: {title}"
+
+
+def _render_source_provenance(source: dict[str, Any]) -> str:
+    source_type = str(source.get("source_type") or "source")
+    speaker = str(source.get("speaker") or "").strip()
+    timestamp = str(source.get("timestamp") or "").strip()
+    fragment_id = str(source.get("fragment_id") or "").strip()
+    if source_type == "meeting_transcript":
+        if timestamp and speaker:
+            return f"Meeting transcript turn at {timestamp} by {speaker}"
+        if timestamp:
+            return f"Meeting transcript turn at {timestamp}"
+        return "Meeting transcript evidence"
+    if source_type == "slack_thread":
+        if timestamp and speaker:
+            return f"Slack message at {timestamp} by {speaker}"
+        if speaker:
+            return f"Slack message by {speaker}"
+        return "Slack thread evidence"
+    if source_type == "doc":
+        if fragment_id:
+            return f"Document section {fragment_id}"
+        return "Document evidence"
+    if source_type == "ticket":
+        if speaker:
+            return f"Ticket comment by {speaker}"
+        return "Ticket evidence"
+    if source_type == "pull_request":
+        if speaker:
+            return f"Pull request review or comment by {speaker}"
+        return "Pull request evidence"
+    if source_type == "email":
+        if timestamp and speaker:
+            return f"Email message at {timestamp} from {speaker}"
+        if speaker:
+            return f"Email message from {speaker}"
+        return "Email thread evidence"
+    if fragment_id:
+        return f"{source_type.replace('_', ' ').title()} fragment {fragment_id}"
+    return f"{source_type.replace('_', ' ').title()} evidence"
 
 
 def _relevant_turn_snippets(
@@ -2127,7 +2334,7 @@ def _relevant_turn_snippets(
     if not question_terms:
         return []
 
-    scored: list[tuple[int, int, dict[str, str | None]]] = []
+    scored: list[tuple[int, int, int, dict[str, str | None]]] = []
     total = len(bundles)
     for reverse_index, bundle in enumerate(reversed(bundles)):
         bundle_rank = total - reverse_index
@@ -2136,24 +2343,31 @@ def _relevant_turn_snippets(
             overlap = len(question_terms & turn_terms)
             if overlap <= 0:
                 continue
+            speaker_overlap = len(question_terms & set(_meaningful_terms(_normalize(turn.speaker or ""))))
             scored.append(
                 (
-                    overlap * 10 + 1,
+                    speaker_overlap,
+                    overlap * 10 + 1 + speaker_overlap * 20,
                     bundle_rank,
                     {
                         "source_id": turn.source_id,
                         "source_type": turn.source_type,
+                        "fragment_id": turn.fragment_id,
                         "timestamp": turn.timestamp,
                         "speaker": turn.speaker,
+                        "speaker_match": "true" if speaker_overlap > 0 else "",
+                        "source_url": turn.source_url,
                         "text": turn.text,
                     },
                 )
             )
 
-    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    if any(item[0] > 0 for item in scored):
+        scored = [item for item in scored if item[0] > 0]
+    scored.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
     selected: list[dict[str, str | None]] = []
     seen: set[tuple[str, str | None, str]] = set()
-    for _, _, item in scored:
+    for _, _, _, item in scored:
         key = (str(item["source_id"]), item["timestamp"], str(item["text"]))
         if key in seen:
             continue
@@ -2172,12 +2386,32 @@ def _claim_text_with_status(claim: Any) -> str:
     return str(text)
 
 
+def _render_turn_snippet(turn: dict[str, str | None]) -> str:
+    speaker = str(turn.get("speaker") or "").strip()
+    timestamp = str(turn.get("timestamp") or "").strip()
+    text = str(turn.get("text") or "").strip()
+    if speaker and timestamp:
+        return f"{speaker} at {timestamp}: {text}"
+    if speaker:
+        return f"{speaker}: {text}"
+    return text
+
+
+def _question_requests_speaker_statement(question: str) -> bool:
+    normalized = _normalize(question)
+    return any(
+        phrase in normalized
+        for phrase in ("what did", "what does", "what said", "say about", "said about")
+    )
+
+
 def _meaningful_terms(normalized_question: str) -> list[str]:
     stop_words = {
         "what", "who", "is", "going", "on", "with", "the", "a", "an", "of", "for", "about", "still",
         "open", "status", "changed", "change", "changes", "were", "was", "are", "do", "did",
         "happened", "happen", "there", "any", "latest", "update", "updates", "tell", "me",
-        "where", "we", "land", "on",
+        "where", "we", "land", "on", "need", "needs", "done", "doing", "be", "get", "getting",
+        "something", "anything", "thing", "things", "to",
     }
     terms: list[str] = []
     seen: set[str] = set()
@@ -2220,6 +2454,68 @@ def _thread_match_terms(view: ThreadView) -> set[str]:
         parts.append(str(claim.get("text") or ""))
         parts.append(str(claim.get("topic_hint") or ""))
     return set(_meaningful_terms(_normalize(" ".join(parts))))
+
+
+def _bundle_match_terms(bundle: FactBundle) -> set[str]:
+    return set(_meaningful_terms(_bundle_match_text(bundle)))
+
+
+def _bundle_match_text(bundle: FactBundle) -> str:
+    parts = [
+        bundle.source_document.title or "",
+        bundle.source_document.summary,
+        " ".join(bundle.source_document.participants),
+    ]
+    parts.extend(claim.text for claim in bundle.claims if claim.text)
+    parts.extend(turn.text for turn in bundle.turns if turn.text)
+    return _normalize(" ".join(parts))
+
+
+def _content_overlap_supports_exact_thread(question_terms: list[str], overlap: int) -> bool:
+    if overlap <= 0:
+        return False
+    if len(question_terms) <= 1:
+        return overlap >= 1
+    if len(question_terms) == 2:
+        return overlap >= 2
+    return overlap >= 2
+
+
+def _content_overlap_supports_exact_source(
+    question_terms: list[str],
+    overlap: int,
+    has_phrase_overlap: bool,
+) -> bool:
+    if overlap <= 0:
+        return False
+    if len(question_terms) <= 1:
+        return overlap >= 1
+    if len(question_terms) == 2:
+        return has_phrase_overlap or overlap >= 2
+    if has_phrase_overlap:
+        return overlap >= 2
+    return overlap >= 3
+
+
+def _query_phrase_overlap(haystack: str, question_terms: list[str]) -> bool:
+    if not haystack:
+        return False
+    phrases = _query_term_phrases(question_terms)
+    return any(phrase in haystack for phrase in phrases)
+
+
+def _query_term_phrases(question_terms: list[str]) -> list[str]:
+    if len(question_terms) < 2:
+        return []
+    phrases: list[str] = []
+    for size in (3, 2):
+        if len(question_terms) < size:
+            continue
+        for index in range(len(question_terms) - size + 1):
+            phrase = " ".join(question_terms[index : index + size]).strip()
+            if phrase:
+                phrases.append(phrase)
+    return phrases
 
 
 def _render_claim_with_status(claim: dict[str, Any]) -> str:
