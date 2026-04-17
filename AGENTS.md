@@ -50,6 +50,10 @@ Broadly:
 - fact/view/query architecture is on the right path
 - person role and authority memory are improving
 - relation extraction is not solved yet
+- lifecycle-aware derived memory is implemented and benchmarked
+- exact query routing plus source-local fallback are implemented and benchmarked
+- semantic query escalation, gate calibration, vector narrowing, and cache paths now exist
+- Postgres-backed ingestion/rebuild flow and an MCP server now exist for the fact/view layer
 
 What is currently strong:
 
@@ -58,12 +62,33 @@ What is currently strong:
 - exact query routing
 - source-grounded responses
 - query-time context payload structure
+- lifecycle state tracking for decisions, action items, and open questions
+- rebuildable fact/view architecture with clear truth boundaries
+- MCP exposure over the fact/query layer
+- ingestion/storage scaffolding for multi-source workflows
+- meeting transcript and email ingest/rebuild are already wired into the supported path
 
 What is still an active gap:
 
 - robust person-to-person relationship extraction
+- held-out calibration of semantic retrieval and entity/thread naming drift
 - broader entity memory beyond people
-- more source types beyond conversation-like inputs
+- broader source coverage beyond the current meeting/email-first workflows
+
+## Working State Definition
+
+The near-term goal is not “everything solved.” The near-term goal is a **working end-to-end memory slice** that is reliable enough to use and iterate on.
+
+That working slice should mean:
+
+- ingest at least meeting transcripts and email into canonical source documents
+- rebuild fact bundles and thread views deterministically
+- answer grounded questions through the fact query layer with usable `context_payload`
+- expose that same read path through MCP
+- surface extraction gaps explicitly instead of faking missing capability
+- pass seeded evaluations and hold up on at least one held-out path without benchmark-specific hacks
+
+If a change does not help that working slice become more real, it is probably not the next best task.
 
 ## Non-Negotiable Engineering Rules
 
@@ -374,6 +399,20 @@ Current priority order for this repo:
 3. raw-source-first fact building
 4. broader source coverage
 5. accuracy and generalization refinement after the above are stronger
+
+## Next Steps To Reach Working State
+
+1. Make relationship extraction actually usable.
+   - Get relationship recall off zero on the relation benchmark through extractor/schema/validation improvements.
+   - Keep explicit extraction-status reporting so failure stays visible.
+2. Harden query routing on unseen naming drift.
+   - Keep exact-first routing, but improve semantic escalation only where exact/source-local retrieval is structurally weak.
+   - Validate against held-out query behavior, not only seeded thread names.
+3. Strengthen canonical source and entity continuity.
+   - Improve stable identity for people, threads, and cross-source references without moving truth into vectors.
+   - Expand beyond people only after the person memory path is reliably grounded.
+4. Expand source coverage after the current slice is stable.
+   - Broaden beyond meeting/email-first workflows only after relationship quality and retrieval calibration are dependable.
 
 ## If You Change Person/Relation Logic
 

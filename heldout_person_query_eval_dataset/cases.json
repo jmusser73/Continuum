@@ -45,6 +45,40 @@
       "expected_topics": ["Alex Reed"],
       "required_keywords": ["send a summary", "design feedback"],
       "required_source_meetings": ["case_304_design_ambiguity"]
+    },
+    {
+      "name": "who_is_dana_heldout_identity",
+      "meetings": [
+        "case_305_ops_hiring_nuance.json"
+      ],
+      "question": "Who is Dana?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Dana Holt"],
+      "required_keywords": ["head of operations", "beacon", "hired by lena", "mentor"],
+      "required_source_meetings": ["case_305_ops_hiring_nuance"]
+    },
+    {
+      "name": "who_is_sonia_heldout_identity",
+      "meetings": [
+        "case_306_data_org_rollup.json",
+        "case_307_release_signoff_nuance.json"
+      ],
+      "question": "Who is Sonia?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Sonia Vale"],
+      "required_keywords": ["engineering manager", "reports to elena ruiz", "manages chris long"],
+      "required_source_meetings": ["case_306_data_org_rollup", "case_307_release_signoff_nuance"]
+    },
+    {
+      "name": "who_is_alex_reed_collision_identity",
+      "meetings": [
+        "case_309_same_name_collision.json"
+      ],
+      "question": "Who is Alex Reed?",
+      "expected_intent": "thread_state",
+      "expected_topics": ["Alex Reed"],
+      "required_keywords": ["summarize the feedback", "mock feedback"],
+      "required_source_meetings": ["case_309_same_name_collision"]
     }
   ]
 }

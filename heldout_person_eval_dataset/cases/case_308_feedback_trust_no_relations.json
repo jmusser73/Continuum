@@ -1,0 +1,19 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:03",
+      "speaker": "Brooke Lin",
+      "message": "I lean on Alex Kim a lot for design taste."
+    },
+    {
+      "timestamp": "00:14",
+      "speaker": "Avery Cole",
+      "message": "Ava Patel usually pokes holes in edge cases."
+    },
+    {
+      "timestamp": "00:28",
+      "speaker": "Brooke Lin",
+      "message": "Avery Cole will send the summary by Friday."
+    }
+  ]
+}

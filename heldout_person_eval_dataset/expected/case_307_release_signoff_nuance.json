@@ -1,0 +1,25 @@
+{
+  "summary": "Sonia Vale and Mina Patel reviewed release responsibilities, including Sonia's approval role for Chris Long's rollout, Sonia's collaboration with Mina Patel, and the assignment for Mina to send the customer note.",
+  "topics": [
+    {
+      "name": "Release responsibilities",
+      "summary": "They reviewed approval, coordination, and follow-up work for the release."
+    }
+  ],
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Send the customer note.",
+      "owner": "Mina Patel",
+      "status": "open",
+      "due_date": "Thursday",
+      "timestamp": "00:45",
+      "evidence": "Sonia Vale: \"I had Mina Patel send the customer note before Thursday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Mina Patel",
+    "Sonia Vale"
+  ]
+}

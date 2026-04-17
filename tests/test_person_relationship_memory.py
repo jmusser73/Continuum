@@ -26,6 +26,70 @@ def _load_raw_turns(filename: str) -> list[dict[str, object]]:
 
 
 class PersonRelationshipMemoryTests(unittest.TestCase):
+    @patch.dict(os.environ, {"LLM_BACKEND": "openai"}, clear=True)
+    def test_structural_relationship_extraction_works_without_llm_backend(self) -> None:
+        meeting = load_meeting(EXPECTED_DIR / "case_005_platform_org.json")
+        raw_turns = _load_raw_turns("case_005_platform_org.json")
+
+        with patch("fact_builder.call_json_llm") as call_json_llm:
+            bundle = build_fact_bundle(
+                source_id="case_005_platform_org",
+                meeting=meeting,
+                turns=raw_turns,
+            )
+
+        call_json_llm.assert_not_called()
+        relationships = [claim for claim in bundle.claims if claim.claim_type == "person_relationship"]
+        relationship_tuples = {
+            (
+                claim.metadata.get("person_name"),
+                claim.metadata.get("relationship_type"),
+                claim.metadata.get("related_person"),
+            )
+            for claim in relationships
+        }
+        status = bundle.source_document.metadata["relationship_extraction"]
+
+        self.assertEqual(
+            {
+                ("Lena Park", "reports_to", "Priya Shah"),
+                ("Lena Park", "manager_of", "Marcus Lee"),
+                ("Lena Park", "assigner", "Marcus Lee"),
+            },
+            relationship_tuples,
+        )
+        self.assertFalse(status["attempted"])
+        self.assertFalse(status["backend_configured"])
+        self.assertTrue(status["success"])
+        self.assertEqual("ok_structural_only", status["reason"])
+        self.assertEqual(3, status["extracted_count"])
+
+    @patch.dict(os.environ, {"LLM_BACKEND": "openai"}, clear=True)
+    def test_structural_relationship_extraction_handles_single_person_pronoun_turns(self) -> None:
+        meeting = load_meeting(EXPECTED_DIR / "case_001_hiring.json")
+        raw_turns = _load_raw_turns("case_001_hiring.json")
+
+        with patch("fact_builder.call_json_llm") as call_json_llm:
+            bundle = build_fact_bundle(
+                source_id="case_001_hiring",
+                meeting=meeting,
+                turns=raw_turns,
+            )
+
+        call_json_llm.assert_not_called()
+        relationships = [claim for claim in bundle.claims if claim.claim_type == "person_relationship"]
+        relationship_tuples = {
+            (
+                claim.metadata.get("person_name"),
+                claim.metadata.get("relationship_type"),
+                claim.metadata.get("related_person"),
+            )
+            for claim in relationships
+        }
+
+        self.assertIn(("Jeff Musser", "hired_by", "Ryan"), relationship_tuples)
+        self.assertIn(("Jeff Musser", "mentor", "Ryan"), relationship_tuples)
+
     @patch.dict(os.environ, {"OLLAMA_MODEL": "test-model"}, clear=False)
     def test_build_backed_person_query_surfaces_relationships(self) -> None:
         meeting = load_meeting(EXPECTED_DIR / "case_001_hiring.json")
@@ -107,7 +171,7 @@ class PersonRelationshipMemoryTests(unittest.TestCase):
         )
 
     @patch.dict(os.environ, {"OLLAMA_MODEL": "test-model"}, clear=False)
-    def test_build_records_explicit_relationship_extraction_failure(self) -> None:
+    def test_build_records_explicit_relationship_extraction_failure_with_structural_fallback(self) -> None:
         meeting = load_meeting(EXPECTED_DIR / "case_001_hiring.json")
         raw_turns = _load_raw_turns("case_001_hiring.json")
         timeout_error = LLMBackendError(
@@ -132,17 +196,17 @@ class PersonRelationshipMemoryTests(unittest.TestCase):
         response = ask_fact_memory(views, "Who is Jeff Musser?", bundles=[bundle])
         payload_status = response["context_payload"]["relationship_extraction"]
 
-        self.assertEqual([], relationships)
+        self.assertEqual(2, len(relationships))
         self.assertTrue(status["attempted"])
-        self.assertFalse(status["success"])
-        self.assertEqual("timeout", status["reason"])
+        self.assertTrue(status["success"])
+        self.assertEqual("ok_structural_fallback", status["reason"])
         self.assertEqual("timeout", status["error_code"])
         self.assertTrue(status["transient"])
         self.assertTrue(status["timeout"])
         self.assertEqual(3, status["attempt_count"])
-        self.assertEqual([], response["context_payload"]["relationship_attributes"])
-        self.assertFalse(payload_status["success"])
-        self.assertEqual(["timeout"], payload_status["reasons"])
+        self.assertEqual(2, len(response["context_payload"]["relationship_attributes"]))
+        self.assertTrue(payload_status["success"])
+        self.assertEqual(["ok_structural_fallback"], payload_status["reasons"])
         self.assertEqual(["timeout"], payload_status["error_codes"])
         self.assertEqual(3, payload_status["attempt_count"])
         self.assertTrue(payload_status["transient_failure"])

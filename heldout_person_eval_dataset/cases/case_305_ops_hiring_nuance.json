@@ -1,0 +1,29 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:05",
+      "speaker": "Nora Bell",
+      "message": "Dana, how do you know Lena?"
+    },
+    {
+      "timestamp": "00:18",
+      "speaker": "Dana Holt",
+      "message": "Lena brought me into my first operations lead role at Beacon, and she's been my mentor since."
+    },
+    {
+      "timestamp": "00:38",
+      "speaker": "Nora Bell",
+      "message": "What's your current role there?"
+    },
+    {
+      "timestamp": "00:49",
+      "speaker": "Dana Holt",
+      "message": "I'm the head of operations at Beacon now."
+    },
+    {
+      "timestamp": "01:10",
+      "speaker": "Nora Bell",
+      "message": "Let's move Dana to the final round. Lena can follow up tomorrow."
+    }
+  ]
+}

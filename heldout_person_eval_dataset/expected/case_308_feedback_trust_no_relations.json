@@ -1,0 +1,25 @@
+{
+  "summary": "Brooke Lin and Avery Cole discussed outside design feedback and assigned Avery to send a summary by Friday.",
+  "topics": [
+    {
+      "name": "Design feedback review",
+      "summary": "They reviewed outside feedback and planned a written summary."
+    }
+  ],
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Send the summary.",
+      "owner": "Avery Cole",
+      "status": "open",
+      "due_date": "Friday",
+      "timestamp": "00:28",
+      "evidence": "Brooke Lin: \"Avery Cole will send the summary by Friday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Avery Cole",
+    "Brooke Lin"
+  ]
+}

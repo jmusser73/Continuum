@@ -1,0 +1,37 @@
+{
+  "summary": "Nora Bell and Dana Holt discussed Dana's background with Lena, Dana's current leadership role at Beacon, and the decision to move Dana to the final round.",
+  "topics": [
+    {
+      "name": "Dana background",
+      "summary": "Dana described Lena's role in hiring and mentoring her and described her current operations leadership role."
+    },
+    {
+      "name": "Hiring next steps",
+      "summary": "Nora decided to move Dana to the final round and have Lena follow up."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Move Dana to the final round.",
+      "topic": "Hiring next steps",
+      "status": "made",
+      "timestamp": "01:10",
+      "evidence": "Nora Bell: \"Let's move Dana to the final round. Lena can follow up tomorrow.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Have Lena follow up with Dana.",
+      "owner": "Lena",
+      "status": "open",
+      "due_date": "tomorrow",
+      "timestamp": "01:10",
+      "evidence": "Nora Bell: \"Let's move Dana to the final round. Lena can follow up tomorrow.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Dana Holt",
+    "Nora Bell"
+  ]
+}

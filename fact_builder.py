@@ -466,6 +466,7 @@ def _extract_role_titles(normalized_text: str) -> list[str]:
         "director of engineering",
         "engineering director",
         "engineering manager",
+        "head of operations",
         "product manager",
         "staff engineer",
         "senior engineer",
@@ -495,6 +496,7 @@ def _extract_role_titles(normalized_text: str) -> list[str]:
 
     generic_patterns = (
         r"\b((?:vice president|vp)\s+of\s+[a-z]+(?:\s+[a-z]+){0,2})\b",
+        r"\b((?:head)\s+of\s+[a-z]+(?:\s+[a-z]+){0,2})\b",
         r"\b((?:director|manager|lead)\s+of\s+[a-z]+(?:\s+[a-z]+){0,2})\b",
         r"\b(([a-z]+(?:\s+[a-z]+){0,2})\s+(?:director|manager|lead))\b",
         r"\b((?:staff|senior|junior|software)\s+[a-z]+(?:\s+[a-z]+)?\s+engineer)\b",
@@ -534,6 +536,8 @@ def _supports_role_inference(text: str, participant: str, *, is_self_turn: bool)
             "i'm the ",
             "my role ",
             "my title ",
+            "i head ",
+            "i run ",
             "i work as ",
             "i worked as ",
             "i serve as ",
@@ -606,15 +610,6 @@ def _extract_relationship_signals(
             "reason": "no_raw_turns",
             "extracted_count": 0,
         }
-    if not _relationship_llm_available():
-        return [], {
-            "attempted": False,
-            "backend_configured": False,
-            "success": False,
-            "reason": "no_backend_configured",
-            "extracted_count": 0,
-        }
-
     participant_aliases = _participant_alias_map(participants)
     related_person_catalog = _related_person_catalog(participants, source_turns)
     candidate_turns = _relationship_candidate_turns(participants, source_turns)
@@ -627,6 +622,7 @@ def _extract_relationship_signals(
             "extracted_count": 0,
         }
 
+    backend_configured = _relationship_llm_available()
     transcript = "\n".join(
         f"[{turn.timestamp or 'unknown'}] {turn.speaker or 'Unknown'}: {turn.text}"
         for turn in candidate_turns
@@ -640,6 +636,10 @@ def _extract_relationship_signals(
         }
         for turn in candidate_turns
     ]
+    structural_relationships = _structural_relationship_candidates(
+        participants=participants,
+        source_turns=candidate_turns,
+    )
     allowed_relationships = [
         "collaborator",
         "hired_by",
@@ -651,16 +651,21 @@ def _extract_relationship_signals(
     ]
     retry_count = _relationship_llm_retry_count()
     timeout_seconds = _relationship_llm_timeout_seconds()
-    try:
-        response = call_json_llm(
-            system_prompt=(
-                "You extract person-to-person relationship facts from communication transcripts. "
-                "Return valid JSON only. Be conservative. Only extract relationships explicitly supported "
-                "by the source text. Do not infer friendships, trust, or hierarchy unless directly stated."
-            ),
-            timeout_seconds=timeout_seconds,
-            max_retries=retry_count,
-            user_prompt=f"""
+    raw_relationships: list[dict[str, Any]] = []
+    llm_raw_relationship_count = 0
+    llm_error: dict[str, Any] | None = None
+    if backend_configured:
+        try:
+            response = call_json_llm(
+                system_prompt=(
+                    "You extract person-to-person relationship facts from communication transcripts. "
+                    "Return valid JSON only. Be conservative. Use source-grounded extraction, not guessing. "
+                    "Only extract relationships explicitly supported by a single speaker turn. "
+                    "Do not infer friendships, trust, or hierarchy unless directly stated."
+                ),
+                timeout_seconds=timeout_seconds,
+                max_retries=retry_count,
+                user_prompt=f"""
 Participants:
 {json.dumps(participants, indent=2)}
 
@@ -670,17 +675,17 @@ Participant aliases:
 Known non-participant people mentioned in transcript:
 {json.dumps(sorted(related_person_catalog), indent=2)}
 
-Allowed relationship types:
+        Allowed relationship types:
 {json.dumps(allowed_relationships)}
 
 Relationship type guidance:
-- collaborator: the participant explicitly says they worked closely or repeatedly with someone
-- hired_by: the participant explicitly says someone hired them
+- collaborator: the participant explicitly says they worked closely, side by side, or repeatedly with someone
+- hired_by: the participant explicitly says someone hired them or brought them into a role
 - mentor: the participant explicitly says someone mentored them or is their mentor
-- manager_of: the participant explicitly says they manage another person
-- reports_to: the participant explicitly says they report to another person
-- approver: the participant explicitly says they approve another person's work or request
-- assigner: the participant explicitly assigns work to another person
+- manager_of: the participant explicitly says they manage another person or that person rolls up through them
+- reports_to: the participant explicitly says they report to another person or roll up to them
+- approver: the participant explicitly says they approve another person's work or request, or that it needs their sign-off
+- assigner: the participant explicitly assigns work to another person, including cases like "I had X do Y"
 
 Candidate speaker turns:
 {json.dumps(candidate_turn_hints, indent=2)}
@@ -699,11 +704,15 @@ Return JSON with this shape:
 }}
 
 Rules:
+- Work turn-by-turn. First identify speaker turn with direct relationship evidence, then classify relation.
 - `person_name` must be one of the listed participants.
 - `related_person` should match a person actually named in the transcript when possible.
-- Only emit a relationship when the transcript directly supports it.
+- Only emit relationship when one turn directly supports it.
 - `summary` must stay factual and close to the evidence.
 - `evidence_text` must match words from a single turn in the transcript.
+- Prefer exact named person in same turn. Only use pronoun-based resolution when exactly one named non-speaker person appears in that same turn.
+- Do not use role titles, organizations, weekdays, or product names as `related_person`.
+- If relation seems plausible but source text is not explicit, omit it.
 - Do not invent titles, organizations, or unstated relationships.
 - When a participant describes their own relationship to another person, set `person_name` to the speaking participant.
 
@@ -730,34 +739,79 @@ Valid output items:
 Transcript:
 {transcript}
 """.strip(),
-        )
-    except LLMBackendError as exc:
-        return [], {
-            "attempted": True,
-            "backend_configured": True,
-            "success": False,
-            "reason": exc.code,
-            "error": str(exc),
-            "error_code": exc.code,
-            "transient": exc.transient,
-            "timeout": exc.is_timeout,
-            "attempt_count": exc.attempt_count,
-            "max_retries": retry_count,
-            "timeout_seconds": timeout_seconds,
-            "extracted_count": 0,
-        }
+            )
+            llm_relationships = response.get("relationships")
+            if not isinstance(llm_relationships, list):
+                llm_error = {"reason": "invalid_response_shape", "attempt_count": 1}
+            else:
+                llm_raw_relationship_count = len(llm_relationships)
+                raw_relationships = [item for item in llm_relationships if isinstance(item, dict)]
+                existing_keys = {
+                    _normalize(
+                        "||".join(
+                            [
+                                str(item.get("person_name") or ""),
+                                str(item.get("related_person") or ""),
+                                str(item.get("relationship_type") or ""),
+                            ]
+                        )
+                    )
+                    for item in raw_relationships
+                }
+                for candidate in structural_relationships:
+                    candidate_key = _normalize(
+                        "||".join(
+                            [
+                                str(candidate.get("person_name") or ""),
+                                str(candidate.get("related_person") or ""),
+                                str(candidate.get("relationship_type") or ""),
+                            ]
+                        )
+                    )
+                    if candidate_key and candidate_key not in existing_keys:
+                        raw_relationships.append(candidate)
+                        existing_keys.add(candidate_key)
+        except LLMBackendError as exc:
+            llm_error = {
+                "reason": exc.code,
+                "error": str(exc),
+                "error_code": exc.code,
+                "transient": exc.transient,
+                "timeout": exc.is_timeout,
+                "attempt_count": exc.attempt_count,
+            }
 
-    raw_relationships = response.get("relationships")
-    if not isinstance(raw_relationships, list):
+    if not raw_relationships and llm_error is not None and not structural_relationships:
         return [], {
-            "attempted": True,
-            "backend_configured": True,
+            "attempted": backend_configured,
+            "backend_configured": backend_configured,
             "success": False,
-            "reason": "invalid_response_shape",
+            "reason": str(llm_error.get("reason") or "relationship_extraction_failed"),
+            "error": llm_error.get("error"),
+            "error_code": llm_error.get("error_code"),
+            "transient": llm_error.get("transient"),
+            "timeout": llm_error.get("timeout"),
+            "attempt_count": llm_error.get("attempt_count"),
             "max_retries": retry_count,
             "timeout_seconds": timeout_seconds,
+            "structural_candidate_count": len(structural_relationships),
+            "llm_raw_relationship_count": llm_raw_relationship_count,
             "extracted_count": 0,
         }
+    if not raw_relationships and not backend_configured and not structural_relationships:
+        return [], {
+            "attempted": False,
+            "backend_configured": False,
+            "success": False,
+            "reason": "no_backend_configured",
+            "max_retries": retry_count,
+            "timeout_seconds": timeout_seconds,
+            "structural_candidate_count": len(structural_relationships),
+            "llm_raw_relationship_count": llm_raw_relationship_count,
+            "extracted_count": 0,
+        }
+    if not raw_relationships and structural_relationships:
+        raw_relationships = list(structural_relationships)
 
     validated: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
@@ -813,18 +867,29 @@ Transcript:
         )
     validated, suppressed = _suppress_subsumed_relationships(validated)
     rejected.extend(suppressed)
+    reason = "ok"
+    if llm_error is not None and validated:
+        reason = "ok_structural_fallback"
+    elif not backend_configured and validated:
+        reason = "ok_structural_only"
     return validated, {
-        "attempted": True,
-        "backend_configured": True,
+        "attempted": backend_configured,
+        "backend_configured": backend_configured,
         "success": True,
-        "reason": "ok",
+        "reason": reason,
         "max_retries": retry_count,
         "timeout_seconds": timeout_seconds,
         "candidate_turn_count": len(candidate_turns),
+        "structural_candidate_count": len(structural_relationships),
+        "llm_raw_relationship_count": llm_raw_relationship_count,
         "raw_relationship_count": len(raw_relationships),
         "rejected_count": len(rejected),
         "rejected_reasons": _dedupe_texts([str(item.get("reason") or "") for item in rejected])[:6],
         "extracted_count": len(validated),
+        **({"error_code": llm_error.get("error_code")} if llm_error and llm_error.get("error_code") else {}),
+        **({"attempt_count": llm_error.get("attempt_count")} if llm_error and llm_error.get("attempt_count") else {}),
+        **({"transient": llm_error.get("transient")} if llm_error and llm_error.get("transient") is not None else {}),
+        **({"timeout": llm_error.get("timeout")} if llm_error and llm_error.get("timeout") is not None else {}),
     }
 
 
@@ -843,10 +908,127 @@ def _relationship_candidate_turns(participants: list[str], source_turns: list[So
     return [source_turns[index] for index in sorted(candidate_indexes)]
 
 
+def _structural_relationship_candidates(
+    *,
+    participants: list[str],
+    source_turns: list[SourceTurn],
+) -> list[dict[str, Any]]:
+    participant_lookup = _person_alias_lookup(participants)
+    candidates: list[dict[str, Any]] = []
+    for turn in source_turns:
+        speaker = participant_lookup.get(_normalize(turn.speaker))
+        if not speaker:
+            continue
+        mentioned_people = _extract_named_people(turn.text, exclude_names={turn.speaker or ""})
+        candidates.extend(
+            _relationship_candidates_from_turn(
+                speaker=speaker,
+                turn=turn,
+                mentioned_people=mentioned_people,
+            )
+        )
+    return candidates
+
+
+def _relationship_candidates_from_turn(
+    *,
+    speaker: str,
+    turn: SourceTurn,
+    mentioned_people: list[str],
+) -> list[dict[str, Any]]:
+    text = _clean_text(turn.text)
+    if not text:
+        return []
+    candidates: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    sole_person = mentioned_people[0] if len(mentioned_people) == 1 else None
+
+    def add_candidate(relationship_type: str, related_person: str | None, evidence_text: str | None) -> None:
+        canonical_related = _optional_text(related_person)
+        canonical_evidence = _optional_text(evidence_text)
+        if not canonical_related or not canonical_evidence:
+            return
+        key = _normalize("||".join([speaker, canonical_related, relationship_type, canonical_evidence]))
+        if not key or key in seen:
+            return
+        seen.add(key)
+        candidates.append(
+            {
+                "person_name": speaker,
+                "related_person": canonical_related,
+                "relationship_type": relationship_type,
+                "summary": _relationship_summary(
+                    related_person=canonical_related,
+                    relationship_type=relationship_type,
+                ),
+                "evidence_text": canonical_evidence,
+            }
+        )
+
+    for related_person in mentioned_people:
+        escaped = re.escape(related_person)
+        patterns = [
+            ("reports_to", rf"\bI\s+report\s+to\s+{escaped}\b"),
+            ("manager_of", rf"\bI\s+manage\s+{escaped}\b"),
+            ("assigner", rf"\bI\s+assigned\s+{escaped}\b"),
+            ("approver", rf"\bI\s+approve\s+{escaped}(?:'s\b|\b)"),
+            ("approver", rf"\b{escaped}(?:'s\b|\b).{{0,80}}\bneeds\s+my\s+(?:sign[\-\s]?off|approval)\b"),
+            ("collaborator", rf"\bI\s+(?:worked|work)\s+closely\s+with\s+{escaped}\b"),
+            ("hired_by", rf"\b{escaped}\s+hired\s+me\b"),
+            ("mentor", rf"\b{escaped}\s+(?:is|was)\s+my\s+mentor\b"),
+        ]
+        for relationship_type, pattern in patterns:
+            match = re.search(pattern, text, flags=re.IGNORECASE)
+            if match:
+                add_candidate(relationship_type, related_person, match.group(0))
+
+    if sole_person:
+        hired_match = re.search(r"\b(?:he|she)\s+hired\s+me(?:\s+[^.]*)?", text, flags=re.IGNORECASE)
+        if hired_match:
+            add_candidate("hired_by", sole_person, hired_match.group(0))
+        mentor_match = re.search(
+            r"\b(?:he|she)\s+(?:has\s+been|was|is)\s+(?:a\s+)?mentor\b|\bhas\s+been\s+a\s+mentor\b|\bis\s+my\s+mentor\b",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if mentor_match:
+            add_candidate("mentor", sole_person, mentor_match.group(0))
+
+    return candidates
+
+
+def _relationship_summary(*, related_person: str, relationship_type: str) -> str:
+    templates = {
+        "collaborator": f"Worked closely with {related_person}.",
+        "hired_by": f"Was hired by {related_person}.",
+        "mentor": f"Describes {related_person} as a mentor.",
+        "manager_of": f"Manages {related_person}.",
+        "reports_to": f"Reports to {related_person}.",
+        "approver": f"Approves work or requests for {related_person}.",
+        "assigner": f"Assigned work to {related_person}.",
+    }
+    return templates.get(relationship_type, f"Has a documented relationship with {related_person}.")
+
+
 def _extract_named_people(text: str, *, exclude_names: set[str] | None = None) -> list[str]:
     exclude_normalized = {_normalize(name) for name in (exclude_names or set())}
     candidates = re.findall(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\b", text)
-    blocked = {"HealthMine", "Kino", "Project Spark", "Claude", "Friday", "Tuesday"}
+    blocked = {
+        "HealthMine",
+        "Kino",
+        "Project Spark",
+        "Claude",
+        "Friday",
+        "Tuesday",
+        "He",
+        "She",
+        "They",
+        "Director",
+        "Engineering",
+        "Manager",
+        "Platform",
+        "FinOps",
+    }
     filtered: list[str] = []
     for candidate in candidates:
         normalized = _normalize(candidate)
@@ -1034,6 +1216,7 @@ def _extract_organization(text: str) -> str | None:
         " where ",
         " while ",
         " currently ",
+        " now ",
         " focus ",
         " focusing ",
         " we've ",
@@ -1098,7 +1281,7 @@ def _authority_level_for_role(role_title: str) -> str:
     normalized = _normalize(role_title)
     if any(re.search(rf"\b{re.escape(term)}\b", normalized) for term in ("vice president", "vp", "ceo", "cto", "cfo", "coo", "founder")):
         return "executive"
-    if any(re.search(rf"\b{re.escape(term)}\b", normalized) for term in ("director", "manager", "lead")):
+    if any(re.search(rf"\b{re.escape(term)}\b", normalized) for term in ("director", "manager", "lead", "head")):
         return "management"
     if any(re.search(rf"\b{re.escape(term)}\b", normalized) for term in ("staff engineer", "senior engineer")):
         return "senior_ic"

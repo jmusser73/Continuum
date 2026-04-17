@@ -31,6 +31,16 @@ The current architecture is on the right foundation:
 4. vector index as retrieval accelerator only
 5. query/router layer over facts and views
 
+What is implemented now:
+
+- append-only fact bundles and rebuildable thread views
+- lifecycle-aware derived memory for decisions, action items, and open questions
+- exact query routing with conservative source-local fallback
+- semantic escalation path, calibrated gate, vector narrowing, and semantic cache
+- Postgres-backed ingestion/rebuild flow for normalized source documents and fact storage
+- an MCP server over the fact/query layer
+- initial multi-source ingestion plumbing, with meeting transcript and email paths already represented in the repo
+
 What is currently strong:
 
 - exact query routing
@@ -38,36 +48,61 @@ What is currently strong:
 - role extraction
 - authority extraction
 - structured `context_payload` for downstream LLM use
+- lifecycle state representation in derived memory
+- architectural separation between canonical facts, derived views, and vector acceleration
+- Postgres-backed ingest/rebuild flow for meeting transcripts and email
+- MCP exposure for the fact/query layer, already usable from the Codex app
 
 What is still weak:
 
 - robust person-to-person relationship extraction
+- semantic routing calibration on held-out naming drift
 - broader entity memory beyond people
-- broader source coverage beyond conversation-like data
+- broader source coverage beyond the meeting/email-first path
 
 Current honest state:
 
-- the repo is in a better architectural position than before
-- the system is more explicit about uncertainty and unavailable extraction
+- the repo is no longer just a prototype read path; it now has ingestion, storage, rebuild, query, and MCP surfaces
+- the architecture is ahead of the reliability level of its weakest extraction path
+- the system is more explicit about uncertainty and unavailable extraction than before
 - relationship extraction is still an unresolved capability, not a solved one
+- the ingest -> rebuild -> ask -> MCP slice already exists for meeting transcripts and email
+- the most important remaining work is improving relationship quality without regressing the rest of that slice
 
-## 3. Next Steps
+## 3. Working State
 
-The next major steps are:
+The near-term target should be a **working memory slice**, not “full product completeness.”
 
-1. Improve the constrained relation extractor until it works against the relation benchmark without phrase-specific hacks.
-2. Keep strengthening person memory with richer role, relationship, and authority structure.
-3. Continue improving LLM-oriented context payloads so downstream models get better structured context.
-4. Expand raw-source-first ingestion and later broaden source types.
-5. Keep validating against held-out behavior so the system does not drift into overfitting seeded fixtures.
+That working state should mean:
 
-## 4. Immediate Next Step
+1. ingest meeting transcripts and email into canonical sources through the Postgres-backed path
+2. rebuild facts and thread views deterministically
+3. answer grounded questions through the fact-query layer with usable provenance and `context_payload`
+4. expose the same read path through MCP
+5. surface extraction failure and unavailable capability explicitly rather than fabricating memory
+6. pass seeded benchmarks and behave credibly on at least one held-out path
+
+## 4. Next Steps
+
+The next major steps to reach that working state are:
+
+1. Make relationship extraction actually usable.
+   Improve the constrained relation extractor, schema, and validation until relationship recall is no longer effectively zero, without adding phrase-specific hacks.
+2. Harden exact-first retrieval against unseen naming drift.
+   Keep exact and source-local retrieval as the primary path, but calibrate semantic escalation on held-out cases where names and thread labels differ.
+3. Strengthen source-grounded entity continuity.
+   Improve stable identities for people, threads, and cross-source references without letting semantic retrieval become the truth layer.
+4. Expand only after the above slice is stable.
+   Broaden source types and non-person entity memory after relationship quality and retrieval calibration are dependable.
+
+## 5. Immediate Next Step
 
 The immediate next step is:
 
-- work directly on the constrained relationship extraction path in `fact_builder.py`
-- use `relation_eval_dataset/` and `evaluate_fact_relations.py` as the primary benchmark
-- improve live relation extraction through prompt/validation changes, not heuristic phrase branches
+- work directly on the constrained relationship extraction path in [fact_builder.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/fact_builder.py)
+- use [relation_eval_dataset/cases.json](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/relation_eval_dataset/cases.json) and [evaluate_fact_relations.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/evaluate_fact_relations.py) as the primary benchmark
+- verify no regressions in [evaluate_fact_queries.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/evaluate_fact_queries.py)
+- improve extraction through prompt/schema/validation changes, not heuristic phrase branches
 
 This is the most important unresolved problem in the current architecture.
 

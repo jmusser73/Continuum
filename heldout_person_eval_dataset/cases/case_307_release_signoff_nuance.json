@@ -1,0 +1,24 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:05",
+      "speaker": "Mina Patel",
+      "message": "Sonia, can you clarify the release responsibilities?"
+    },
+    {
+      "timestamp": "00:16",
+      "speaker": "Sonia Vale",
+      "message": "Chris Long's rollout still needs my sign-off before it goes live."
+    },
+    {
+      "timestamp": "00:30",
+      "speaker": "Sonia Vale",
+      "message": "Mina Patel and I worked side by side on the launch checklist."
+    },
+    {
+      "timestamp": "00:45",
+      "speaker": "Sonia Vale",
+      "message": "I had Mina Patel send the customer note before Thursday."
+    }
+  ]
+}

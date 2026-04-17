@@ -1,0 +1,29 @@
+{
+  "summary": "Sonia Vale and Mateo Silva documented the Data Platform org structure at Ledgerly, including Sonia's role, reporting line, management responsibility, and Chris Long's schema rollback task.",
+  "topics": [
+    {
+      "name": "Data Platform org setup",
+      "summary": "They documented Sonia's role, reporting line, and management responsibility on the Data Platform team."
+    },
+    {
+      "name": "Schema rollback preparation",
+      "summary": "They assigned schema rollback documentation work."
+    }
+  ],
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Document the schema rollback.",
+      "owner": "Chris Long",
+      "status": "open",
+      "due_date": "Monday",
+      "timestamp": "00:53",
+      "evidence": "Sonia Vale: \"I had Chris Long document the schema rollback before Monday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Mateo Silva",
+    "Sonia Vale"
+  ]
+}

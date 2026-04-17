@@ -1,0 +1,26 @@
+{
+  "summary": "Alex Reed, Brooke Lin, and Sam Ortiz reviewed feedback on a mock from Alex Kim and Alex Stone and assigned Alex Reed to summarize the feedback by Friday.",
+  "topics": [
+    {
+      "name": "Mock feedback review",
+      "summary": "They reviewed updates and comments from two similarly named outside contributors."
+    }
+  ],
+  "decisions": [],
+  "action_items": [
+    {
+      "task": "Summarize the feedback.",
+      "owner": "Alex Reed",
+      "status": "open",
+      "due_date": "Friday",
+      "timestamp": "00:32",
+      "evidence": "Sam Ortiz: \"Alex Reed will summarize the feedback by Friday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Alex Reed",
+    "Brooke Lin",
+    "Sam Ortiz"
+  ]
+}

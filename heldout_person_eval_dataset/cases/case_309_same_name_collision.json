@@ -1,0 +1,19 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:04",
+      "speaker": "Brooke Lin",
+      "message": "Alex Reed, did Alex Kim or Alex Stone update the mock?"
+    },
+    {
+      "timestamp": "00:16",
+      "speaker": "Alex Reed",
+      "message": "Alex Kim sent the revised version, and Alex Stone left comments in Figma."
+    },
+    {
+      "timestamp": "00:32",
+      "speaker": "Sam Ortiz",
+      "message": "Alex Reed will summarize the feedback by Friday."
+    }
+  ]
+}
