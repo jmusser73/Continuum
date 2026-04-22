@@ -1,0 +1,432 @@
+{
+  "source_document": {
+    "source_id": "case_402_alert_cleanup_review",
+    "source_type": "meeting",
+    "external_id": null,
+    "workspace_id": null,
+    "title": null,
+    "summary": "Iris, Omar, and June reviewed billing alert cleanup, moved the rollout from June 6 to June 13, completed finance signoff, and noted that pager routing validation was blocked by missing sandbox data.",
+    "participants": [
+      "Iris",
+      "Omar",
+      "June"
+    ],
+    "turn_count": 5,
+    "created_at": null,
+    "updated_at": null,
+    "source_url": null,
+    "provenance": {},
+    "payload_schema_version": "1",
+    "typed_payload": {},
+    "content_hash": null,
+    "status": "active",
+    "metadata": {
+      "source_path": "heldout_eval_dataset/expected/case_402_alert_cleanup_review.json",
+      "has_raw_turns": true,
+      "relationship_extraction": {
+        "attempted": false,
+        "backend_configured": false,
+        "success": false,
+        "reason": "no_backend_configured",
+        "max_retries": 2,
+        "timeout_seconds": 25.0,
+        "structural_candidate_count": 0,
+        "llm_raw_relationship_count": 0,
+        "extracted_count": 0
+      }
+    }
+  },
+  "turns": [
+    {
+      "turn_id": "9f0cdd45b99a54b1",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 0,
+      "timestamp": "00:06",
+      "speaker": "Iris",
+      "text": "June 6 is no longer realistic for billing alert cleanup.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "0dd343c255860547",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 1,
+      "timestamp": "00:19",
+      "speaker": "June",
+      "text": "Finance approved the billing threshold changes after one wording update.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "3e75d7669cf88b36",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 2,
+      "timestamp": "00:33",
+      "speaker": "Omar",
+      "text": "Pager routing validation is blocked until the sandbox data is restored.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "6fe8d1107cae0c8e",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 3,
+      "timestamp": "00:46",
+      "speaker": "Iris",
+      "text": "Let's move the billing alert cleanup rollout to June 13.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "51e372b3fcec3c88",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 4,
+      "timestamp": "00:58",
+      "speaker": "June",
+      "text": "The threshold plan is with finance now, so that follow-up is done.",
+      "source_url": null,
+      "metadata": {}
+    }
+  ],
+  "claims": [
+    {
+      "fact_id": "b081dfc1174f7c4e",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "topic_summary",
+      "text": "The team moved billing alert cleanup from June 6 to June 13.",
+      "topic_hint": "Billing alert cleanup",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "topic_name": "Billing alert cleanup"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "9f0cdd45b99a54b1",
+          "timestamp": "00:06",
+          "speaker": "Iris",
+          "evidence": "June 6 is no longer realistic for billing alert cleanup.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "4dc4fc7811a949bf",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "topic_summary",
+      "text": "Pager routing validation was blocked until sandbox data was restored.",
+      "topic_hint": "Pager routing",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "topic_name": "Pager routing"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "3e75d7669cf88b36",
+          "timestamp": "00:33",
+          "speaker": "Omar",
+          "evidence": "Pager routing validation is blocked until the sandbox data is restored.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "5b382d0f52be3ae4",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "topic_summary",
+      "text": "Finance approved the billing threshold changes after a wording update.",
+      "topic_hint": "Finance signoff",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "topic_name": "Finance signoff"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "0dd343c255860547",
+          "timestamp": "00:19",
+          "speaker": "June",
+          "evidence": "Finance approved the billing threshold changes after one wording update.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "c74640e767ec0883",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "decision",
+      "text": "Roll out billing alert cleanup on June 6.",
+      "topic_hint": "Billing alert cleanup",
+      "status": "superseded",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "resolution_note": "The team replaced the June 6 target with June 13."
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "9f0cdd45b99a54b1",
+          "timestamp": "00:06",
+          "speaker": "Iris",
+          "evidence": "June 6 is no longer realistic for billing alert cleanup.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "1ca005298141968b",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "decision",
+      "text": "Move the billing alert cleanup rollout to June 13.",
+      "topic_hint": "Billing alert cleanup",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "resolution_note": null
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "6fe8d1107cae0c8e",
+          "timestamp": "00:46",
+          "speaker": "Iris",
+          "evidence": "Let's move the billing alert cleanup rollout to June 13.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "bda9706596ee68ae",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "action_item",
+      "text": "Validate pager routing for the low-severity billing alerts.",
+      "topic_hint": null,
+      "status": "blocked",
+      "owner": "Omar",
+      "due_date": "Tuesday",
+      "metadata": {
+        "resolution_note": "Missing sandbox data blocked the validation work."
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "3e75d7669cf88b36",
+          "timestamp": "00:33",
+          "speaker": "Omar",
+          "evidence": "Pager routing validation is blocked until the sandbox data is restored.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "377075029b511c2f",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "action_item",
+      "text": "Send the updated threshold plan to finance.",
+      "topic_hint": null,
+      "status": "done",
+      "owner": "June",
+      "due_date": "Wednesday",
+      "metadata": {
+        "resolution_note": "The updated threshold plan was delivered to finance."
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "51e372b3fcec3c88",
+          "timestamp": "00:58",
+          "speaker": "June",
+          "evidence": "The threshold plan is with finance now, so that follow-up is done.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "dfbb0b3241a420e1",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "open_question",
+      "text": "Will finance sign off on the billing threshold changes this week?",
+      "topic_hint": "Finance signoff",
+      "status": "resolved",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "resolution_note": "Finance signoff was confirmed in this meeting."
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "0dd343c255860547",
+          "timestamp": "00:19",
+          "speaker": "June",
+          "evidence": "Finance approved the billing threshold changes after one wording update.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "35e11fb2b78f3c57",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "source_summary",
+      "text": "Iris, Omar, and June reviewed billing alert cleanup, moved the rollout from June 6 to June 13, completed finance signoff, and noted that pager routing validation was blocked by missing sandbox data.",
+      "topic_hint": null,
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {},
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "3e75d7669cf88b36",
+          "timestamp": "00:33",
+          "speaker": "Omar",
+          "evidence": "Pager routing validation is blocked until the sandbox data is restored.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "8814767c344dc2a3",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Iris communicated a decision: Roll out billing alert cleanup on June 6.",
+      "topic_hint": "Iris",
+      "status": "superseded",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Iris",
+        "authority_kind": "decision_speaker"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:06",
+          "speaker": "Iris",
+          "evidence": "Iris: \"June 6 is no longer realistic for billing alert cleanup.\"",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "2409775fd2a3e797",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Iris communicated a decision: Move the billing alert cleanup rollout to June 13.",
+      "topic_hint": "Iris",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Iris",
+        "authority_kind": "decision_speaker"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:46",
+          "speaker": "Iris",
+          "evidence": "Iris: \"Let's move the billing alert cleanup rollout to June 13.\"",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "7ddc8e0cffdec63e",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Omar assigned or discussed follow-up work: Validate pager routing for the low-severity billing alerts.",
+      "topic_hint": "Omar",
+      "status": "blocked",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Omar",
+        "authority_kind": "action_item_speaker",
+        "owner": "Omar"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:33",
+          "speaker": "Omar",
+          "evidence": "Omar: \"Pager routing validation is blocked until the sandbox data is restored.\"",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "a253605044c33a34",
+      "source_id": "case_402_alert_cleanup_review",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "June assigned or discussed follow-up work: Send the updated threshold plan to finance.",
+      "topic_hint": "June",
+      "status": "done",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "June",
+        "authority_kind": "action_item_speaker",
+        "owner": "June"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:58",
+          "speaker": "June",
+          "evidence": "June: \"The threshold plan is with finance now, so that follow-up is done.\"",
+          "source_url": null
+        }
+      ]
+    }
+  ]
+}

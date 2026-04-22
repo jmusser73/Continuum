@@ -1,0 +1,46 @@
+{
+  "summary": "Devon, Mira, and Luis completed historical backfill on September 16 and assigned row-count review and customer follow-up work after the cutover.",
+  "topics": [
+    {
+      "name": "Historical backfill",
+      "summary": "The team completed the historical backfill cutover on September 16."
+    },
+    {
+      "name": "Post-cutover checks",
+      "summary": "They assigned row-count review and customer follow-up work after the cutover."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Complete the historical backfill cutover on September 16.",
+      "topic": "Historical backfill",
+      "status": "made",
+      "timestamp": "00:05",
+      "evidence": "Devon: \"We completed the historical backfill cutover on September 16.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Review the row count deltas after cutover.",
+      "owner": "Mira",
+      "status": "open",
+      "due_date": "Wednesday",
+      "timestamp": "00:18",
+      "evidence": "Mira: \"I'll review the row count deltas after cutover by Wednesday.\""
+    },
+    {
+      "task": "Send the customer follow-up note after cutover.",
+      "owner": "Luis",
+      "status": "open",
+      "due_date": "Tuesday",
+      "timestamp": "00:31",
+      "evidence": "Luis: \"I'll send the customer follow-up note after cutover by Tuesday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Devon",
+    "Mira",
+    "Luis"
+  ]
+}

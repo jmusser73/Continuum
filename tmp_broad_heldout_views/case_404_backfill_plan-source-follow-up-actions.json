@@ -1,0 +1,78 @@
+{
+  "thread_id": "case_404_backfill_plan-source-follow-up-actions",
+  "display_name": "Source follow-up actions",
+  "thread_type": "source_local_fallback",
+  "provenance": "derived_from_facts",
+  "source_ids": [
+    "case_404_backfill_plan"
+  ],
+  "claim_ids": [
+    "62cbf4c6348ce410"
+  ],
+  "participants": [
+    "Devon",
+    "Mira",
+    "Luis"
+  ],
+  "status_snapshot": {
+    "decision_count": 0,
+    "action_item_count": 1,
+    "open_question_count": 0
+  },
+  "current_claims": [
+    {
+      "claim_id": "62cbf4c6348ce410",
+      "claim_type": "action_item",
+      "text": "Draft the customer cutover email.",
+      "status": "open",
+      "owner": "Luis",
+      "due_date": "Friday",
+      "topic_hint": null,
+      "source_refs": [
+        {
+          "source_id": "case_404_backfill_plan",
+          "source_type": "meeting",
+          "fragment_id": "ae520b53d482b7c3",
+          "timestamp": "00:54",
+          "speaker": "Luis",
+          "evidence": "I'll draft the customer cutover email by Friday.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    }
+  ],
+  "history": [
+    {
+      "claim_id": "62cbf4c6348ce410",
+      "claim_type": "action_item",
+      "text": "Draft the customer cutover email.",
+      "status": "open",
+      "owner": "Luis",
+      "due_date": "Friday",
+      "topic_hint": null,
+      "source_refs": [
+        {
+          "source_id": "case_404_backfill_plan",
+          "source_type": "meeting",
+          "fragment_id": "ae520b53d482b7c3",
+          "timestamp": "00:54",
+          "speaker": "Luis",
+          "evidence": "I'll draft the customer cutover email by Friday.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    }
+  ],
+  "unresolved_claim_ids": [
+    "62cbf4c6348ce410"
+  ],
+  "notes": [
+    "This view is a conservative source-local fallback because the claim did not carry a stable thread identity."
+  ]
+}

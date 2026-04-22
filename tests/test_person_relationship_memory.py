@@ -392,6 +392,86 @@ class PersonRelationshipMemoryTests(unittest.TestCase):
         self.assertIn("Reports to Elena Ruiz.", rina_response["answer"])
         self.assertIn("Manages Chris Long.", rina_response["answer"])
 
+        theo_views = derive_thread_views([hiring_bundle])
+        theo_response = ask_fact_memory(theo_views, "Who is Theo?", bundles=[hiring_bundle])
+
+        self.assertEqual("Theo Price", theo_response["context_payload"]["display_name"])
+        self.assertIn("Director of Product at Northstar (management).", theo_response["answer"])
+        self.assertIn("Was hired by Maya.", theo_response["answer"])
+        self.assertIn("Describes Maya as a mentor.", theo_response["answer"])
+
+    @patch.dict(os.environ, {"LLM_BACKEND": "openai"}, clear=True)
+    def test_structural_relationship_extraction_handles_rollup_language(self) -> None:
+        meeting = load_meeting(HELDOUT_EXPECTED_DIR / "case_306_data_org_rollup.json")
+        raw_turns = json.loads((HELDOUT_RAW_DIR / "case_306_data_org_rollup.json").read_text(encoding="utf-8"))["conversation"]
+
+        with patch("fact_builder.call_json_llm") as call_json_llm:
+            bundle = build_fact_bundle(
+                source_id="case_306_data_org_rollup",
+                meeting=meeting,
+                turns=raw_turns,
+            )
+
+        call_json_llm.assert_not_called()
+        relationships = [claim for claim in bundle.claims if claim.claim_type == "person_relationship"]
+        relationship_tuples = {
+            (
+                claim.metadata.get("person_name"),
+                claim.metadata.get("relationship_type"),
+                claim.metadata.get("related_person"),
+            )
+            for claim in relationships
+        }
+
+        self.assertIn(("Sonia Vale", "reports_to", "Elena Ruiz"), relationship_tuples)
+        self.assertIn(("Sonia Vale", "manager_of", "Chris Long"), relationship_tuples)
+
+    @patch.dict(os.environ, {"LLM_BACKEND": "openai"}, clear=True)
+    def test_structural_relationship_extraction_handles_brought_me_into_and_shes_my_mentor(self) -> None:
+        meeting = load_meeting(HELDOUT_EXPECTED_DIR / "case_305_ops_hiring_nuance.json")
+        raw_turns = json.loads((HELDOUT_RAW_DIR / "case_305_ops_hiring_nuance.json").read_text(encoding="utf-8"))["conversation"]
+
+        with patch("fact_builder.call_json_llm") as call_json_llm:
+            bundle = build_fact_bundle(
+                source_id="case_305_ops_hiring_nuance",
+                meeting=meeting,
+                turns=raw_turns,
+            )
+
+        call_json_llm.assert_not_called()
+        relationships = [claim for claim in bundle.claims if claim.claim_type == "person_relationship"]
+        relationship_tuples = {
+            (
+                claim.metadata.get("person_name"),
+                claim.metadata.get("relationship_type"),
+                claim.metadata.get("related_person"),
+            )
+            for claim in relationships
+        }
+
+        self.assertIn(("Dana Holt", "hired_by", "Lena"), relationship_tuples)
+        self.assertIn(("Dana Holt", "mentor", "Lena"), relationship_tuples)
+
+    @patch.dict(os.environ, {"LLM_BACKEND": "openai"}, clear=True)
+    def test_sparse_person_identity_includes_topic_summary_context(self) -> None:
+        meeting = load_meeting(HELDOUT_EXPECTED_DIR / "case_309_same_name_collision.json")
+        raw_turns = json.loads((HELDOUT_RAW_DIR / "case_309_same_name_collision.json").read_text(encoding="utf-8"))["conversation"]
+
+        with patch("fact_builder.call_json_llm") as call_json_llm:
+            bundle = build_fact_bundle(
+                source_id="case_309_same_name_collision",
+                meeting=meeting,
+                turns=raw_turns,
+            )
+
+        call_json_llm.assert_not_called()
+        views = derive_thread_views([bundle])
+        response = ask_fact_memory(views, "Who is Alex Reed?", bundles=[bundle])
+
+        self.assertEqual("Alex Reed", response["context_payload"]["display_name"])
+        self.assertIn("Summarize the feedback.", response["answer"])
+        self.assertIn("Mock feedback", response["answer"])
+
 
 if __name__ == "__main__":
     unittest.main()

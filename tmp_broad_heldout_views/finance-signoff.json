@@ -1,0 +1,198 @@
+{
+  "thread_id": "finance-signoff",
+  "display_name": "Finance signoff",
+  "thread_type": "explicit_topic",
+  "provenance": "derived_from_facts",
+  "source_ids": [
+    "case_401_alert_cleanup_plan",
+    "case_402_alert_cleanup_review"
+  ],
+  "claim_ids": [
+    "a3c911328febd770",
+    "3607ca63850e98ec",
+    "626894e9b91fdb7f",
+    "5b382d0f52be3ae4",
+    "377075029b511c2f",
+    "dfbb0b3241a420e1"
+  ],
+  "participants": [
+    "Iris",
+    "Omar",
+    "June"
+  ],
+  "status_snapshot": {
+    "decision_count": 0,
+    "action_item_count": 2,
+    "open_question_count": 2
+  },
+  "current_claims": [
+    {
+      "claim_id": "5b382d0f52be3ae4",
+      "claim_type": "topic_summary",
+      "text": "Finance approved the billing threshold changes after a wording update.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Finance signoff",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "0dd343c255860547",
+          "timestamp": "00:19",
+          "speaker": "June",
+          "evidence": "Finance approved the billing threshold changes after one wording update.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Finance signoff"
+      }
+    }
+  ],
+  "history": [
+    {
+      "claim_id": "a3c911328febd770",
+      "claim_type": "topic_summary",
+      "text": "Finance signoff for the billing threshold changes was still unresolved.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Finance signoff",
+      "source_refs": [
+        {
+          "source_id": "case_401_alert_cleanup_plan",
+          "source_type": "meeting",
+          "fragment_id": "bc2ccd258eb40437",
+          "timestamp": "01:22",
+          "speaker": "Iris",
+          "evidence": "One open question is whether finance will sign off on the billing threshold changes this week.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Finance signoff"
+      }
+    },
+    {
+      "claim_id": "3607ca63850e98ec",
+      "claim_type": "action_item",
+      "text": "Send the updated threshold plan to finance.",
+      "status": "open",
+      "owner": "June",
+      "due_date": "Wednesday",
+      "topic_hint": null,
+      "source_refs": [
+        {
+          "source_id": "case_401_alert_cleanup_plan",
+          "source_type": "meeting",
+          "fragment_id": "d7380642cbfcb210",
+          "timestamp": "01:09",
+          "speaker": "June",
+          "evidence": "I'll send the updated threshold plan to finance by Wednesday.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    },
+    {
+      "claim_id": "626894e9b91fdb7f",
+      "claim_type": "open_question",
+      "text": "Will finance sign off on the billing threshold changes this week?",
+      "status": "open",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Finance signoff",
+      "source_refs": [
+        {
+          "source_id": "case_401_alert_cleanup_plan",
+          "source_type": "meeting",
+          "fragment_id": "bc2ccd258eb40437",
+          "timestamp": "01:22",
+          "speaker": "Iris",
+          "evidence": "One open question is whether finance will sign off on the billing threshold changes this week.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    },
+    {
+      "claim_id": "5b382d0f52be3ae4",
+      "claim_type": "topic_summary",
+      "text": "Finance approved the billing threshold changes after a wording update.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Finance signoff",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "0dd343c255860547",
+          "timestamp": "00:19",
+          "speaker": "June",
+          "evidence": "Finance approved the billing threshold changes after one wording update.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Finance signoff"
+      }
+    },
+    {
+      "claim_id": "377075029b511c2f",
+      "claim_type": "action_item",
+      "text": "Send the updated threshold plan to finance.",
+      "status": "done",
+      "owner": "June",
+      "due_date": "Wednesday",
+      "topic_hint": null,
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "51e372b3fcec3c88",
+          "timestamp": "00:58",
+          "speaker": "June",
+          "evidence": "The threshold plan is with finance now, so that follow-up is done.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": "The updated threshold plan was delivered to finance."
+      }
+    },
+    {
+      "claim_id": "dfbb0b3241a420e1",
+      "claim_type": "open_question",
+      "text": "Will finance sign off on the billing threshold changes this week?",
+      "status": "resolved",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Finance signoff",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "0dd343c255860547",
+          "timestamp": "00:19",
+          "speaker": "June",
+          "evidence": "Finance approved the billing threshold changes after one wording update.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": "Finance signoff was confirmed in this meeting."
+      }
+    }
+  ],
+  "unresolved_claim_ids": [
+    "3607ca63850e98ec",
+    "626894e9b91fdb7f"
+  ],
+  "notes": []
+}

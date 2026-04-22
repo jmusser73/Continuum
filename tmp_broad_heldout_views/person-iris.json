@@ -1,0 +1,377 @@
+{
+  "thread_id": "person-iris",
+  "display_name": "Iris",
+  "thread_type": "person",
+  "provenance": "derived_from_facts",
+  "source_ids": [
+    "case_401_alert_cleanup_plan",
+    "case_402_alert_cleanup_review",
+    "case_403_alert_cleanup_close"
+  ],
+  "claim_ids": [
+    "case_401_alert_cleanup_plan-iris-1",
+    "case_401_alert_cleanup_plan-iris-2",
+    "case_402_alert_cleanup_review-iris-1",
+    "case_402_alert_cleanup_review-iris-2",
+    "case_402_alert_cleanup_review-iris-3",
+    "case_403_alert_cleanup_close-iris-1",
+    "case_403_alert_cleanup_close-iris-2"
+  ],
+  "participants": [
+    "Iris",
+    "Omar",
+    "June"
+  ],
+  "status_snapshot": {
+    "person_context_count": 6
+  },
+  "current_claims": [
+    {
+      "claim_id": "case_401_alert_cleanup_plan-iris-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Iris, Omar, and June planned billing alert cleanup for June 6, assigned pager routing and finance signoff follow-ups, and left finance signoff unresolved.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_401_alert_cleanup_plan",
+          "source_type": "meeting",
+          "fragment_id": "02fbd915887285a7",
+          "timestamp": "00:30",
+          "speaker": "June",
+          "evidence": "If the routing fix lands, June 6 works for the billing alert cleanup rollout.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_401_alert_cleanup_plan-iris-2",
+      "claim_type": "person_context",
+      "text": "Iris communicated a decision: Roll out billing alert cleanup on June 6.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_401_alert_cleanup_plan",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:42",
+          "speaker": "Iris",
+          "evidence": "Iris: \"Agreed. Let's roll out billing alert cleanup on June 6.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    },
+    {
+      "claim_id": "case_402_alert_cleanup_review-iris-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Iris, Omar, and June reviewed billing alert cleanup, moved the rollout from June 6 to June 13, completed finance signoff, and noted that pager routing validation was blocked by missing sandbox data.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "3e75d7669cf88b36",
+          "timestamp": "00:33",
+          "speaker": "Omar",
+          "evidence": "Pager routing validation is blocked until the sandbox data is restored.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_402_alert_cleanup_review-iris-3",
+      "claim_type": "person_context",
+      "text": "Iris communicated a decision: Move the billing alert cleanup rollout to June 13.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:46",
+          "speaker": "Iris",
+          "evidence": "Iris: \"Let's move the billing alert cleanup rollout to June 13.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    },
+    {
+      "claim_id": "case_403_alert_cleanup_close-iris-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Iris and Omar closed billing alert cleanup on June 13, confirmed pager routing validation was complete, and assigned false-positive monitoring after launch.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "5b313d1d927e0478",
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "We opened billing alert cleanup in production on June 13.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_403_alert_cleanup_close-iris-2",
+      "claim_type": "person_context",
+      "text": "Iris communicated a decision: Open billing alert cleanup in production on June 13.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "Iris: \"We opened billing alert cleanup in production on June 13.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    }
+  ],
+  "history": [
+    {
+      "claim_id": "case_401_alert_cleanup_plan-iris-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Iris, Omar, and June planned billing alert cleanup for June 6, assigned pager routing and finance signoff follow-ups, and left finance signoff unresolved.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_401_alert_cleanup_plan",
+          "source_type": "meeting",
+          "fragment_id": "02fbd915887285a7",
+          "timestamp": "00:30",
+          "speaker": "June",
+          "evidence": "If the routing fix lands, June 6 works for the billing alert cleanup rollout.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_401_alert_cleanup_plan-iris-2",
+      "claim_type": "person_context",
+      "text": "Iris communicated a decision: Roll out billing alert cleanup on June 6.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_401_alert_cleanup_plan",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:42",
+          "speaker": "Iris",
+          "evidence": "Iris: \"Agreed. Let's roll out billing alert cleanup on June 6.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    },
+    {
+      "claim_id": "case_402_alert_cleanup_review-iris-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Iris, Omar, and June reviewed billing alert cleanup, moved the rollout from June 6 to June 13, completed finance signoff, and noted that pager routing validation was blocked by missing sandbox data.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "3e75d7669cf88b36",
+          "timestamp": "00:33",
+          "speaker": "Omar",
+          "evidence": "Pager routing validation is blocked until the sandbox data is restored.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_402_alert_cleanup_review-iris-2",
+      "claim_type": "person_context",
+      "text": "Iris communicated a decision: Roll out billing alert cleanup on June 6.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:06",
+          "speaker": "Iris",
+          "evidence": "Iris: \"June 6 is no longer realistic for billing alert cleanup.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    },
+    {
+      "claim_id": "case_402_alert_cleanup_review-iris-3",
+      "claim_type": "person_context",
+      "text": "Iris communicated a decision: Move the billing alert cleanup rollout to June 13.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:46",
+          "speaker": "Iris",
+          "evidence": "Iris: \"Let's move the billing alert cleanup rollout to June 13.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    },
+    {
+      "claim_id": "case_403_alert_cleanup_close-iris-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Iris and Omar closed billing alert cleanup on June 13, confirmed pager routing validation was complete, and assigned false-positive monitoring after launch.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "5b313d1d927e0478",
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "We opened billing alert cleanup in production on June 13.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_403_alert_cleanup_close-iris-2",
+      "claim_type": "person_context",
+      "text": "Iris communicated a decision: Open billing alert cleanup in production on June 13.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Iris",
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "Iris: \"We opened billing alert cleanup in production on June 13.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    }
+  ],
+  "unresolved_claim_ids": [],
+  "notes": [
+    "This person view is derived from participant mentions and person-linked context in source materials."
+  ]
+}

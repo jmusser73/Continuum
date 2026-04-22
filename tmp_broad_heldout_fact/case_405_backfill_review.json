@@ -1,0 +1,432 @@
+{
+  "source_document": {
+    "source_id": "case_405_backfill_review",
+    "source_type": "meeting",
+    "external_id": null,
+    "workspace_id": null,
+    "title": null,
+    "summary": "Devon, Mira, and Luis reviewed historical backfill, moved the cutover from September 9 to September 16, confirmed the DBA window, and noted that rollback rehearsal was blocked by a checksum bug.",
+    "participants": [
+      "Devon",
+      "Mira",
+      "Luis"
+    ],
+    "turn_count": 5,
+    "created_at": null,
+    "updated_at": null,
+    "source_url": null,
+    "provenance": {},
+    "payload_schema_version": "1",
+    "typed_payload": {},
+    "content_hash": null,
+    "status": "active",
+    "metadata": {
+      "source_path": "heldout_eval_dataset/expected/case_405_backfill_review.json",
+      "has_raw_turns": true,
+      "relationship_extraction": {
+        "attempted": false,
+        "backend_configured": false,
+        "success": false,
+        "reason": "no_backend_configured",
+        "max_retries": 2,
+        "timeout_seconds": 25.0,
+        "structural_candidate_count": 0,
+        "llm_raw_relationship_count": 0,
+        "extracted_count": 0
+      }
+    }
+  },
+  "turns": [
+    {
+      "turn_id": "95f7250d0ddc1ade",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 0,
+      "timestamp": "00:06",
+      "speaker": "Devon",
+      "text": "September 9 is off the table for the historical backfill.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "5e3725faae34071a",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 1,
+      "timestamp": "00:19",
+      "speaker": "Luis",
+      "text": "The DBA window is approved, but only for September 16.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "7bcf32837d0475de",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 2,
+      "timestamp": "00:34",
+      "speaker": "Mira",
+      "text": "Rollback rehearsal is blocked by a checksum bug in the dry run.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "4d47cef66ed4e749",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 3,
+      "timestamp": "00:47",
+      "speaker": "Devon",
+      "text": "Let's move the historical backfill to September 16.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "56dae52c0e17a8cd",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 4,
+      "timestamp": "01:01",
+      "speaker": "Luis",
+      "text": "The customer cutover email draft is done.",
+      "source_url": null,
+      "metadata": {}
+    }
+  ],
+  "claims": [
+    {
+      "fact_id": "48d37c29c5401960",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "topic_summary",
+      "text": "The team moved historical backfill from September 9 to September 16.",
+      "topic_hint": "Historical backfill",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "topic_name": "Historical backfill"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "95f7250d0ddc1ade",
+          "timestamp": "00:06",
+          "speaker": "Devon",
+          "evidence": "September 9 is off the table for the historical backfill.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "ce21889bb5b6a871",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "topic_summary",
+      "text": "Rollback rehearsal was blocked by a checksum bug in the dry run.",
+      "topic_hint": "Post-cutover checks",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "topic_name": "Post-cutover checks"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "7bcf32837d0475de",
+          "timestamp": "00:34",
+          "speaker": "Mira",
+          "evidence": "Rollback rehearsal is blocked by a checksum bug in the dry run.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "e1183a6d8410772e",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "topic_summary",
+      "text": "The DBA window was approved for September 16.",
+      "topic_hint": "DBA window",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "topic_name": "DBA window"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "5e3725faae34071a",
+          "timestamp": "00:19",
+          "speaker": "Luis",
+          "evidence": "The DBA window is approved, but only for September 16.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "a30d2fa43989939f",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "decision",
+      "text": "Start the historical backfill on September 9.",
+      "topic_hint": "Historical backfill",
+      "status": "superseded",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "resolution_note": "The team replaced the September 9 target with September 16."
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "95f7250d0ddc1ade",
+          "timestamp": "00:06",
+          "speaker": "Devon",
+          "evidence": "September 9 is off the table for the historical backfill.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "82f945568b0782eb",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "decision",
+      "text": "Move the historical backfill to September 16.",
+      "topic_hint": "Historical backfill",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "resolution_note": null
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "4d47cef66ed4e749",
+          "timestamp": "00:47",
+          "speaker": "Devon",
+          "evidence": "Let's move the historical backfill to September 16.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "9778e7ad1ff316e9",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "action_item",
+      "text": "Rehearse the rollback plan.",
+      "topic_hint": null,
+      "status": "blocked",
+      "owner": "Mira",
+      "due_date": "Thursday",
+      "metadata": {
+        "resolution_note": "The checksum bug blocked the rehearsal."
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "7bcf32837d0475de",
+          "timestamp": "00:34",
+          "speaker": "Mira",
+          "evidence": "Rollback rehearsal is blocked by a checksum bug in the dry run.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "1df86bfda235dd5f",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "action_item",
+      "text": "Draft the customer cutover email.",
+      "topic_hint": null,
+      "status": "done",
+      "owner": "Luis",
+      "due_date": "Friday",
+      "metadata": {
+        "resolution_note": "The draft email was completed."
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "56dae52c0e17a8cd",
+          "timestamp": "01:01",
+          "speaker": "Luis",
+          "evidence": "The customer cutover email draft is done.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "f4e7fd4b383a85ea",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "open_question",
+      "text": "Will the DBA window be approved for the September 9 cutover?",
+      "topic_hint": "DBA window",
+      "status": "resolved",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "resolution_note": "The DBA window was approved for the new date."
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "5e3725faae34071a",
+          "timestamp": "00:19",
+          "speaker": "Luis",
+          "evidence": "The DBA window is approved, but only for September 16.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "5ae6ce838f98dd8e",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "source_summary",
+      "text": "Devon, Mira, and Luis reviewed historical backfill, moved the cutover from September 9 to September 16, confirmed the DBA window, and noted that rollback rehearsal was blocked by a checksum bug.",
+      "topic_hint": null,
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {},
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "7bcf32837d0475de",
+          "timestamp": "00:34",
+          "speaker": "Mira",
+          "evidence": "Rollback rehearsal is blocked by a checksum bug in the dry run.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "c7c5546f9727c3b7",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Devon communicated a decision: Start the historical backfill on September 9.",
+      "topic_hint": "Devon",
+      "status": "superseded",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Devon",
+        "authority_kind": "decision_speaker"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:06",
+          "speaker": "Devon",
+          "evidence": "Devon: \"September 9 is off the table for the historical backfill.\"",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "527ff84022465eef",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Devon communicated a decision: Move the historical backfill to September 16.",
+      "topic_hint": "Devon",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Devon",
+        "authority_kind": "decision_speaker"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:47",
+          "speaker": "Devon",
+          "evidence": "Devon: \"Let's move the historical backfill to September 16.\"",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "8cbe6e97af0253c8",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Mira assigned or discussed follow-up work: Rehearse the rollback plan.",
+      "topic_hint": "Mira",
+      "status": "blocked",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Mira",
+        "authority_kind": "action_item_speaker",
+        "owner": "Mira"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:34",
+          "speaker": "Mira",
+          "evidence": "Mira: \"Rollback rehearsal is blocked by a checksum bug in the dry run.\"",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "8cb525370915f754",
+      "source_id": "case_405_backfill_review",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Luis assigned or discussed follow-up work: Draft the customer cutover email.",
+      "topic_hint": "Luis",
+      "status": "done",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Luis",
+        "authority_kind": "action_item_speaker",
+        "owner": "Luis"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "01:01",
+          "speaker": "Luis",
+          "evidence": "Luis: \"The customer cutover email draft is done.\"",
+          "source_url": null
+        }
+      ]
+    }
+  ]
+}

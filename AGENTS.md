@@ -48,8 +48,8 @@ Broadly:
 
 - extraction is usable
 - fact/view/query architecture is on the right path
-- person role and authority memory are improving
-- relation extraction is not solved yet
+- role and authority memory are strong on current seeded evaluation
+- seeded relationship extraction is now strong on current local evaluation
 - lifecycle-aware derived memory is implemented and benchmarked
 - exact query routing plus source-local fallback are implemented and benchmarked
 - semantic query escalation, gate calibration, vector narrowing, and cache paths now exist
@@ -58,6 +58,7 @@ Broadly:
 What is currently strong:
 
 - role extraction
+- seeded relationship extraction
 - authority extraction
 - exact query routing
 - source-grounded responses
@@ -70,8 +71,9 @@ What is currently strong:
 
 What is still an active gap:
 
-- robust person-to-person relationship extraction
+- held-out and live-backend validation of relationship extraction
 - held-out calibration of semantic retrieval and entity/thread naming drift
+- cleaner entity continuity for person identity answers under mixed source context
 - broader entity memory beyond people
 - broader source coverage beyond the current meeting/email-first workflows
 

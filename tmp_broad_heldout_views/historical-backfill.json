@@ -1,0 +1,266 @@
+{
+  "thread_id": "historical-backfill",
+  "display_name": "Historical backfill",
+  "thread_type": "explicit_topic",
+  "provenance": "derived_from_facts",
+  "source_ids": [
+    "case_404_backfill_plan",
+    "case_405_backfill_review",
+    "case_406_backfill_close"
+  ],
+  "claim_ids": [
+    "e6f2b10d213ceb71",
+    "7bb0e1bdc8ea455f",
+    "48d37c29c5401960",
+    "a30d2fa43989939f",
+    "82f945568b0782eb",
+    "b1f9de7e9ed41f57",
+    "ffef3f5881ff6681"
+  ],
+  "participants": [
+    "Devon",
+    "Mira",
+    "Luis"
+  ],
+  "status_snapshot": {
+    "decision_count": 4,
+    "action_item_count": 0,
+    "open_question_count": 0
+  },
+  "current_claims": [
+    {
+      "claim_id": "82f945568b0782eb",
+      "claim_type": "decision",
+      "text": "Move the historical backfill to September 16.",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Historical backfill",
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "4d47cef66ed4e749",
+          "timestamp": "00:47",
+          "speaker": "Devon",
+          "evidence": "Let's move the historical backfill to September 16.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    },
+    {
+      "claim_id": "b1f9de7e9ed41f57",
+      "claim_type": "topic_summary",
+      "text": "The team completed the historical backfill cutover on September 16.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Historical backfill",
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "7c2d07d33d1c60ba",
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "We completed the historical backfill cutover on September 16.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Historical backfill"
+      }
+    },
+    {
+      "claim_id": "ffef3f5881ff6681",
+      "claim_type": "decision",
+      "text": "Complete the historical backfill cutover on September 16.",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Historical backfill",
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "7c2d07d33d1c60ba",
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "We completed the historical backfill cutover on September 16.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    }
+  ],
+  "history": [
+    {
+      "claim_id": "e6f2b10d213ceb71",
+      "claim_type": "topic_summary",
+      "text": "The team aligned on starting historical backfill on September 9.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Historical backfill",
+      "source_refs": [
+        {
+          "source_id": "case_404_backfill_plan",
+          "source_type": "meeting",
+          "fragment_id": "d03212982695ce46",
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "We need to choose the historical backfill cutover date.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Historical backfill"
+      }
+    },
+    {
+      "claim_id": "7bb0e1bdc8ea455f",
+      "claim_type": "decision",
+      "text": "Start the historical backfill on September 9.",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Historical backfill",
+      "source_refs": [
+        {
+          "source_id": "case_404_backfill_plan",
+          "source_type": "meeting",
+          "fragment_id": "2492afc33307b1f8",
+          "timestamp": "00:29",
+          "speaker": "Devon",
+          "evidence": "Agreed. Let's start the historical backfill on September 9.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    },
+    {
+      "claim_id": "48d37c29c5401960",
+      "claim_type": "topic_summary",
+      "text": "The team moved historical backfill from September 9 to September 16.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Historical backfill",
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "95f7250d0ddc1ade",
+          "timestamp": "00:06",
+          "speaker": "Devon",
+          "evidence": "September 9 is off the table for the historical backfill.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Historical backfill"
+      }
+    },
+    {
+      "claim_id": "a30d2fa43989939f",
+      "claim_type": "decision",
+      "text": "Start the historical backfill on September 9.",
+      "status": "superseded",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Historical backfill",
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "95f7250d0ddc1ade",
+          "timestamp": "00:06",
+          "speaker": "Devon",
+          "evidence": "September 9 is off the table for the historical backfill.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": "The team replaced the September 9 target with September 16."
+      }
+    },
+    {
+      "claim_id": "82f945568b0782eb",
+      "claim_type": "decision",
+      "text": "Move the historical backfill to September 16.",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Historical backfill",
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "4d47cef66ed4e749",
+          "timestamp": "00:47",
+          "speaker": "Devon",
+          "evidence": "Let's move the historical backfill to September 16.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    },
+    {
+      "claim_id": "b1f9de7e9ed41f57",
+      "claim_type": "topic_summary",
+      "text": "The team completed the historical backfill cutover on September 16.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Historical backfill",
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "7c2d07d33d1c60ba",
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "We completed the historical backfill cutover on September 16.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Historical backfill"
+      }
+    },
+    {
+      "claim_id": "ffef3f5881ff6681",
+      "claim_type": "decision",
+      "text": "Complete the historical backfill cutover on September 16.",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Historical backfill",
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "7c2d07d33d1c60ba",
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "We completed the historical backfill cutover on September 16.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    }
+  ],
+  "unresolved_claim_ids": [],
+  "notes": []
+}

@@ -59,6 +59,56 @@ class ExtractionQualityTests(unittest.TestCase):
         self.assertEqual(["director of engineering"], [claim.metadata.get("role_title") for claim in jeff_roles])
         self.assertEqual(["Northstar"], [claim.metadata.get("organization") for claim in jeff_roles])
 
+    def test_role_extraction_supports_hired_me_again_as_phrase(self) -> None:
+        meeting = Meeting(summary="", participants=["Jeff Musser"])
+        turns = [
+            {
+                "timestamp": "02:10",
+                "speaker": "Jeff Musser",
+                "message": "Ryan hired me again as Director of Engineering, and he has been a mentor ever since.",
+            },
+        ]
+
+        bundle = build_fact_bundle(
+            source_id="synthetic-hired-again-role",
+            meeting=meeting,
+            source_type="meeting_transcript",
+            turns=turns,
+        )
+
+        role_claims = [claim for claim in bundle.claims if claim.claim_type == "person_role"]
+
+        self.assertEqual(1, len(role_claims))
+        self.assertEqual("director of engineering", role_claims[0].metadata.get("role_title"))
+
+    def test_role_extraction_can_use_nearby_self_reported_organization(self) -> None:
+        meeting = Meeting(summary="", participants=["Jeff Musser"])
+        turns = [
+            {
+                "timestamp": "02:10",
+                "speaker": "Jeff Musser",
+                "message": "Ryan hired me again as Director of Engineering, and he has been a mentor ever since.",
+            },
+            {
+                "timestamp": "03:45",
+                "speaker": "Jeff Musser",
+                "message": "I'm at Kino, a film tech startup.",
+            },
+        ]
+
+        bundle = build_fact_bundle(
+            source_id="synthetic-hired-again-role-org",
+            meeting=meeting,
+            source_type="meeting_transcript",
+            turns=turns,
+        )
+
+        role_claims = [claim for claim in bundle.claims if claim.claim_type == "person_role"]
+
+        self.assertEqual(1, len(role_claims))
+        self.assertEqual("director of engineering", role_claims[0].metadata.get("role_title"))
+        self.assertEqual("Kino", role_claims[0].metadata.get("organization"))
+
     def test_extract_organization_rejects_temporal_job_phrases(self) -> None:
         self.assertIsNone(_extract_organization("He hired me at his last job."))
         self.assertIsNone(_extract_organization("I was working at my first role."))

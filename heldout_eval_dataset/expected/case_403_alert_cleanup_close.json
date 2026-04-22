@@ -1,0 +1,41 @@
+{
+  "summary": "Iris and Omar closed billing alert cleanup on June 13, confirmed pager routing validation was complete, and assigned false-positive monitoring after launch.",
+  "topics": [
+    {
+      "name": "Billing alert cleanup",
+      "summary": "The team opened billing alert cleanup in production on June 13."
+    },
+    {
+      "name": "Pager routing",
+      "summary": "Pager routing validation was completed before launch."
+    },
+    {
+      "name": "Post-launch monitoring",
+      "summary": "They assigned post-launch billing false-positive monitoring after launch."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Open billing alert cleanup in production on June 13.",
+      "topic": "Billing alert cleanup",
+      "status": "made",
+      "timestamp": "00:04",
+      "evidence": "Iris: \"We opened billing alert cleanup in production on June 13.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Monitor post-launch billing false positives through Friday.",
+      "owner": "Omar",
+      "status": "open",
+      "due_date": "Friday",
+      "timestamp": "00:44",
+      "evidence": "Omar: \"I'll monitor post-launch billing false positives through Friday.\""
+    }
+  ],
+  "open_questions": [],
+  "participants": [
+    "Iris",
+    "Omar"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "thread_id": "case_402_alert_cleanup_review-source-context",
+  "display_name": "Source context",
+  "thread_type": "source_local_fallback",
+  "provenance": "derived_from_facts",
+  "source_ids": [
+    "case_402_alert_cleanup_review"
+  ],
+  "claim_ids": [
+    "35e11fb2b78f3c57"
+  ],
+  "participants": [
+    "Iris",
+    "Omar",
+    "June"
+  ],
+  "status_snapshot": {
+    "decision_count": 0,
+    "action_item_count": 0,
+    "open_question_count": 0
+  },
+  "current_claims": [],
+  "history": [
+    {
+      "claim_id": "35e11fb2b78f3c57",
+      "claim_type": "source_summary",
+      "text": "Iris, Omar, and June reviewed billing alert cleanup, moved the rollout from June 6 to June 13, completed finance signoff, and noted that pager routing validation was blocked by missing sandbox data.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": null,
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "3e75d7669cf88b36",
+          "timestamp": "00:33",
+          "speaker": "Omar",
+          "evidence": "Pager routing validation is blocked until the sandbox data is restored.",
+          "source_url": null
+        }
+      ],
+      "metadata": {}
+    }
+  ],
+  "unresolved_claim_ids": [],
+  "notes": [
+    "This view is a conservative source-local fallback because the claim did not carry a stable thread identity."
+  ]
+}

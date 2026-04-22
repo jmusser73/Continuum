@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "name": "billing_alert_cleanup_changes",
+      "meetings": [
+        "case_401_alert_cleanup_plan.json",
+        "case_402_alert_cleanup_review.json",
+        "case_403_alert_cleanup_close.json"
+      ],
+      "question": "What changed with billing alert cleanup?",
+      "expected_intent": "changes",
+      "expected_topics": ["Billing alert cleanup"],
+      "required_keywords": ["june 6", "june 13"],
+      "required_source_meetings": ["case_402_alert_cleanup_review", "case_403_alert_cleanup_close"]
+    },
+    {
+      "name": "finance_signoff_status",
+      "meetings": [
+        "case_401_alert_cleanup_plan.json",
+        "case_402_alert_cleanup_review.json",
+        "case_403_alert_cleanup_close.json"
+      ],
+      "question": "What's the status of finance signoff?",
+      "expected_intent": "topic_state",
+      "expected_topics": ["Finance signoff"],
+      "required_keywords": ["approved", "threshold changes"],
+      "required_source_meetings": ["case_402_alert_cleanup_review"]
+    },
+    {
+      "name": "post_launch_monitoring_open_work",
+      "meetings": [
+        "case_401_alert_cleanup_plan.json",
+        "case_402_alert_cleanup_review.json",
+        "case_403_alert_cleanup_close.json"
+      ],
+      "question": "What action items exist for post-launch monitoring?",
+      "expected_intent": "action_items",
+      "expected_topics": ["Post-launch monitoring"],
+      "required_keywords": ["billing false positives"],
+      "required_source_meetings": ["case_403_alert_cleanup_close"]
+    },
+    {
+      "name": "historical_backfill_decisions",
+      "meetings": [
+        "case_404_backfill_plan.json",
+        "case_405_backfill_review.json",
+        "case_406_backfill_close.json"
+      ],
+      "question": "What decisions were made about historical backfill?",
+      "expected_intent": "decisions",
+      "expected_topics": ["Historical backfill"],
+      "required_keywords": ["september 9", "september 16"],
+      "required_source_meetings": ["case_405_backfill_review", "case_406_backfill_close"]
+    },
+    {
+      "name": "dba_window_status",
+      "meetings": [
+        "case_404_backfill_plan.json",
+        "case_405_backfill_review.json",
+        "case_406_backfill_close.json"
+      ],
+      "question": "What's the status of the DBA window?",
+      "expected_intent": "topic_state",
+      "expected_topics": ["DBA window"],
+      "required_keywords": ["approved", "september 16"],
+      "required_source_meetings": ["case_405_backfill_review"]
+    },
+    {
+      "name": "post_cutover_checks_open_work",
+      "meetings": [
+        "case_404_backfill_plan.json",
+        "case_405_backfill_review.json",
+        "case_406_backfill_close.json"
+      ],
+      "question": "What action items exist for post-cutover checks?",
+      "expected_intent": "action_items",
+      "expected_topics": ["Post-cutover checks"],
+      "required_keywords": ["row count deltas", "customer follow-up note"],
+      "required_source_meetings": ["case_406_backfill_close"]
+    }
+  ]
+}

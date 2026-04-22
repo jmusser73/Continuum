@@ -1,0 +1,291 @@
+{
+  "source_document": {
+    "source_id": "case_403_alert_cleanup_close",
+    "source_type": "meeting",
+    "external_id": null,
+    "workspace_id": null,
+    "title": null,
+    "summary": "Iris and Omar closed billing alert cleanup on June 13, confirmed pager routing validation was complete, and assigned false-positive monitoring after launch.",
+    "participants": [
+      "Iris",
+      "Omar"
+    ],
+    "turn_count": 4,
+    "created_at": null,
+    "updated_at": null,
+    "source_url": null,
+    "provenance": {},
+    "payload_schema_version": "1",
+    "typed_payload": {},
+    "content_hash": null,
+    "status": "active",
+    "metadata": {
+      "source_path": "heldout_eval_dataset/expected/case_403_alert_cleanup_close.json",
+      "has_raw_turns": true,
+      "relationship_extraction": {
+        "attempted": false,
+        "backend_configured": false,
+        "success": false,
+        "reason": "no_backend_configured",
+        "max_retries": 2,
+        "timeout_seconds": 25.0,
+        "structural_candidate_count": 0,
+        "llm_raw_relationship_count": 0,
+        "extracted_count": 0
+      }
+    }
+  },
+  "turns": [
+    {
+      "turn_id": "5b313d1d927e0478",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 0,
+      "timestamp": "00:04",
+      "speaker": "Iris",
+      "text": "We opened billing alert cleanup in production on June 13.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "f0a6173e0d53745a",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 1,
+      "timestamp": "00:18",
+      "speaker": "Omar",
+      "text": "Pager routing validation completed before the launch.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "6f6e6b4e9bdcea33",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 2,
+      "timestamp": "00:31",
+      "speaker": "Iris",
+      "text": "Keep the launch decision tied to June 13.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "26a28fe7c4988264",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 3,
+      "timestamp": "00:44",
+      "speaker": "Omar",
+      "text": "I'll monitor post-launch billing false positives through Friday.",
+      "source_url": null,
+      "metadata": {}
+    }
+  ],
+  "claims": [
+    {
+      "fact_id": "46de065b560c584b",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "claim_type": "topic_summary",
+      "text": "The team opened billing alert cleanup in production on June 13.",
+      "topic_hint": "Billing alert cleanup",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "topic_name": "Billing alert cleanup"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "5b313d1d927e0478",
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "We opened billing alert cleanup in production on June 13.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "c97e08af7f991e03",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "claim_type": "topic_summary",
+      "text": "Pager routing validation was completed before launch.",
+      "topic_hint": "Pager routing",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "topic_name": "Pager routing"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "f0a6173e0d53745a",
+          "timestamp": "00:18",
+          "speaker": "Omar",
+          "evidence": "Pager routing validation completed before the launch.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "449151d3217d880d",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "claim_type": "topic_summary",
+      "text": "They assigned post-launch billing false-positive monitoring after launch.",
+      "topic_hint": "Post-launch monitoring",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "topic_name": "Post-launch monitoring"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "26a28fe7c4988264",
+          "timestamp": "00:44",
+          "speaker": "Omar",
+          "evidence": "I'll monitor post-launch billing false positives through Friday.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "4bf9c02f98e6c4d2",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "claim_type": "decision",
+      "text": "Open billing alert cleanup in production on June 13.",
+      "topic_hint": "Billing alert cleanup",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "resolution_note": null
+      },
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "5b313d1d927e0478",
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "We opened billing alert cleanup in production on June 13.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "fd311c045917dc97",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "claim_type": "action_item",
+      "text": "Monitor post-launch billing false positives through Friday.",
+      "topic_hint": null,
+      "status": "open",
+      "owner": "Omar",
+      "due_date": "Friday",
+      "metadata": {
+        "resolution_note": null
+      },
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "26a28fe7c4988264",
+          "timestamp": "00:44",
+          "speaker": "Omar",
+          "evidence": "I'll monitor post-launch billing false positives through Friday.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "bd0170d3b4825c11",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "claim_type": "source_summary",
+      "text": "Iris and Omar closed billing alert cleanup on June 13, confirmed pager routing validation was complete, and assigned false-positive monitoring after launch.",
+      "topic_hint": null,
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {},
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "5b313d1d927e0478",
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "We opened billing alert cleanup in production on June 13.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "1943fbc80346ad28",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Iris communicated a decision: Open billing alert cleanup in production on June 13.",
+      "topic_hint": "Iris",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Iris",
+        "authority_kind": "decision_speaker"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "Iris: \"We opened billing alert cleanup in production on June 13.\"",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "f368e9b5d1c5a4a7",
+      "source_id": "case_403_alert_cleanup_close",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Omar assigned or discussed follow-up work: Monitor post-launch billing false positives through Friday.",
+      "topic_hint": "Omar",
+      "status": "open",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Omar",
+        "authority_kind": "action_item_speaker",
+        "owner": "Omar"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:44",
+          "speaker": "Omar",
+          "evidence": "Omar: \"I'll monitor post-launch billing false positives through Friday.\"",
+          "source_url": null
+        }
+      ]
+    }
+  ]
+}

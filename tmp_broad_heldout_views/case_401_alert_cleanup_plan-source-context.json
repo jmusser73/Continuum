@@ -1,0 +1,50 @@
+{
+  "thread_id": "case_401_alert_cleanup_plan-source-context",
+  "display_name": "Source context",
+  "thread_type": "source_local_fallback",
+  "provenance": "derived_from_facts",
+  "source_ids": [
+    "case_401_alert_cleanup_plan"
+  ],
+  "claim_ids": [
+    "eb3fc5f03f3ea44d"
+  ],
+  "participants": [
+    "Iris",
+    "Omar",
+    "June"
+  ],
+  "status_snapshot": {
+    "decision_count": 0,
+    "action_item_count": 0,
+    "open_question_count": 0
+  },
+  "current_claims": [],
+  "history": [
+    {
+      "claim_id": "eb3fc5f03f3ea44d",
+      "claim_type": "source_summary",
+      "text": "Iris, Omar, and June planned billing alert cleanup for June 6, assigned pager routing and finance signoff follow-ups, and left finance signoff unresolved.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": null,
+      "source_refs": [
+        {
+          "source_id": "case_401_alert_cleanup_plan",
+          "source_type": "meeting",
+          "fragment_id": "02fbd915887285a7",
+          "timestamp": "00:30",
+          "speaker": "June",
+          "evidence": "If the routing fix lands, June 6 works for the billing alert cleanup rollout.",
+          "source_url": null
+        }
+      ],
+      "metadata": {}
+    }
+  ],
+  "unresolved_claim_ids": [],
+  "notes": [
+    "This view is a conservative source-local fallback because the claim did not carry a stable thread identity."
+  ]
+}

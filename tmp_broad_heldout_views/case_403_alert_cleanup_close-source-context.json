@@ -1,0 +1,49 @@
+{
+  "thread_id": "case_403_alert_cleanup_close-source-context",
+  "display_name": "Source context",
+  "thread_type": "source_local_fallback",
+  "provenance": "derived_from_facts",
+  "source_ids": [
+    "case_403_alert_cleanup_close"
+  ],
+  "claim_ids": [
+    "bd0170d3b4825c11"
+  ],
+  "participants": [
+    "Iris",
+    "Omar"
+  ],
+  "status_snapshot": {
+    "decision_count": 0,
+    "action_item_count": 0,
+    "open_question_count": 0
+  },
+  "current_claims": [],
+  "history": [
+    {
+      "claim_id": "bd0170d3b4825c11",
+      "claim_type": "source_summary",
+      "text": "Iris and Omar closed billing alert cleanup on June 13, confirmed pager routing validation was complete, and assigned false-positive monitoring after launch.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": null,
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "5b313d1d927e0478",
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "We opened billing alert cleanup in production on June 13.",
+          "source_url": null
+        }
+      ],
+      "metadata": {}
+    }
+  ],
+  "unresolved_claim_ids": [],
+  "notes": [
+    "This view is a conservative source-local fallback because the claim did not carry a stable thread identity."
+  ]
+}

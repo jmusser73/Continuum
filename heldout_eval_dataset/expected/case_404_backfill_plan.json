@@ -1,0 +1,59 @@
+{
+  "summary": "Devon, Mira, and Luis planned historical backfill for September 9, assigned rollback rehearsal and customer email work, and left the DBA window unresolved.",
+  "topics": [
+    {
+      "name": "Historical backfill",
+      "summary": "The team aligned on starting historical backfill on September 9."
+    },
+    {
+      "name": "Post-cutover checks",
+      "summary": "They assigned rollback rehearsal work before the cutover."
+    },
+    {
+      "name": "DBA window",
+      "summary": "DBA window approval for the September 9 cutover was unresolved."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Start the historical backfill on September 9.",
+      "topic": "Historical backfill",
+      "status": "made",
+      "timestamp": "00:29",
+      "evidence": "Devon: \"Agreed. Let's start the historical backfill on September 9.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Rehearse the rollback plan.",
+      "owner": "Mira",
+      "status": "open",
+      "due_date": "Thursday",
+      "timestamp": "00:42",
+      "evidence": "Mira: \"I'll rehearse the rollback plan by Thursday.\""
+    },
+    {
+      "task": "Draft the customer cutover email.",
+      "owner": "Luis",
+      "status": "open",
+      "due_date": "Friday",
+      "timestamp": "00:54",
+      "evidence": "Luis: \"I'll draft the customer cutover email by Friday.\""
+    }
+  ],
+  "open_questions": [
+    {
+      "question": "Will the DBA window be approved for the September 9 cutover?",
+      "topic": "DBA window",
+      "owner": null,
+      "status": "open",
+      "timestamp": "01:08",
+      "evidence": "Devon: \"One unresolved question is whether the DBA window will be approved for the September 9 cutover.\""
+    }
+  ],
+  "participants": [
+    "Devon",
+    "Mira",
+    "Luis"
+  ]
+}

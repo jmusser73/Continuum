@@ -1,0 +1,59 @@
+{
+  "summary": "Iris, Omar, and June planned billing alert cleanup for June 6, assigned pager routing and finance signoff follow-ups, and left finance signoff unresolved.",
+  "topics": [
+    {
+      "name": "Billing alert cleanup",
+      "summary": "The team aligned on rolling out billing alert cleanup on June 6."
+    },
+    {
+      "name": "Pager routing",
+      "summary": "They assigned pager routing validation for low-severity billing alerts before rollout."
+    },
+    {
+      "name": "Finance signoff",
+      "summary": "Finance signoff for the billing threshold changes was still unresolved."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Roll out billing alert cleanup on June 6.",
+      "topic": "Billing alert cleanup",
+      "status": "made",
+      "timestamp": "00:42",
+      "evidence": "Iris: \"Agreed. Let's roll out billing alert cleanup on June 6.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Validate pager routing for the low-severity billing alerts.",
+      "owner": "Omar",
+      "status": "open",
+      "due_date": "Tuesday",
+      "timestamp": "00:56",
+      "evidence": "Omar: \"I'll validate pager routing for the low-severity billing alerts by Tuesday.\""
+    },
+    {
+      "task": "Send the updated threshold plan to finance.",
+      "owner": "June",
+      "status": "open",
+      "due_date": "Wednesday",
+      "timestamp": "01:09",
+      "evidence": "June: \"I'll send the updated threshold plan to finance by Wednesday.\""
+    }
+  ],
+  "open_questions": [
+    {
+      "question": "Will finance sign off on the billing threshold changes this week?",
+      "topic": "Finance signoff",
+      "owner": null,
+      "status": "open",
+      "timestamp": "01:22",
+      "evidence": "Iris: \"One open question is whether finance will sign off on the billing threshold changes this week.\""
+    }
+  ],
+  "participants": [
+    "Iris",
+    "Omar",
+    "June"
+  ]
+}

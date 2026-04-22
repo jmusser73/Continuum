@@ -1,0 +1,29 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:06",
+      "speaker": "Devon",
+      "message": "September 9 is off the table for the historical backfill."
+    },
+    {
+      "timestamp": "00:19",
+      "speaker": "Luis",
+      "message": "The DBA window is approved, but only for September 16."
+    },
+    {
+      "timestamp": "00:34",
+      "speaker": "Mira",
+      "message": "Rollback rehearsal is blocked by a checksum bug in the dry run."
+    },
+    {
+      "timestamp": "00:47",
+      "speaker": "Devon",
+      "message": "Let's move the historical backfill to September 16."
+    },
+    {
+      "timestamp": "01:01",
+      "speaker": "Luis",
+      "message": "The customer cutover email draft is done."
+    }
+  ]
+}

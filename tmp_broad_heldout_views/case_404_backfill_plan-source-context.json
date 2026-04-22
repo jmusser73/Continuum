@@ -1,0 +1,50 @@
+{
+  "thread_id": "case_404_backfill_plan-source-context",
+  "display_name": "Source context",
+  "thread_type": "source_local_fallback",
+  "provenance": "derived_from_facts",
+  "source_ids": [
+    "case_404_backfill_plan"
+  ],
+  "claim_ids": [
+    "4476393e820fb645"
+  ],
+  "participants": [
+    "Devon",
+    "Mira",
+    "Luis"
+  ],
+  "status_snapshot": {
+    "decision_count": 0,
+    "action_item_count": 0,
+    "open_question_count": 0
+  },
+  "current_claims": [],
+  "history": [
+    {
+      "claim_id": "4476393e820fb645",
+      "claim_type": "source_summary",
+      "text": "Devon, Mira, and Luis planned historical backfill for September 9, assigned rollback rehearsal and customer email work, and left the DBA window unresolved.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": null,
+      "source_refs": [
+        {
+          "source_id": "case_404_backfill_plan",
+          "source_type": "meeting",
+          "fragment_id": "a0eee93fac767036",
+          "timestamp": "00:17",
+          "speaker": "Mira",
+          "evidence": "If the DBA window comes through, September 9 works for the historical backfill.",
+          "source_url": null
+        }
+      ],
+      "metadata": {}
+    }
+  ],
+  "unresolved_claim_ids": [],
+  "notes": [
+    "This view is a conservative source-local fallback because the claim did not carry a stable thread identity."
+  ]
+}

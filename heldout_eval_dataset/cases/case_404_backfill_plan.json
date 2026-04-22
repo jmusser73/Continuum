@@ -1,0 +1,34 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:05",
+      "speaker": "Devon",
+      "message": "We need to choose the historical backfill cutover date."
+    },
+    {
+      "timestamp": "00:17",
+      "speaker": "Mira",
+      "message": "If the DBA window comes through, September 9 works for the historical backfill."
+    },
+    {
+      "timestamp": "00:29",
+      "speaker": "Devon",
+      "message": "Agreed. Let's start the historical backfill on September 9."
+    },
+    {
+      "timestamp": "00:42",
+      "speaker": "Mira",
+      "message": "I'll rehearse the rollback plan by Thursday."
+    },
+    {
+      "timestamp": "00:54",
+      "speaker": "Luis",
+      "message": "I'll draft the customer cutover email by Friday."
+    },
+    {
+      "timestamp": "01:08",
+      "speaker": "Devon",
+      "message": "One unresolved question is whether the DBA window will be approved for the September 9 cutover."
+    }
+  ]
+}

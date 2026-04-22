@@ -1,0 +1,29 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:06",
+      "speaker": "Iris",
+      "message": "June 6 is no longer realistic for billing alert cleanup."
+    },
+    {
+      "timestamp": "00:19",
+      "speaker": "June",
+      "message": "Finance approved the billing threshold changes after one wording update."
+    },
+    {
+      "timestamp": "00:33",
+      "speaker": "Omar",
+      "message": "Pager routing validation is blocked until the sandbox data is restored."
+    },
+    {
+      "timestamp": "00:46",
+      "speaker": "Iris",
+      "message": "Let's move the billing alert cleanup rollout to June 13."
+    },
+    {
+      "timestamp": "00:58",
+      "speaker": "June",
+      "message": "The threshold plan is with finance now, so that follow-up is done."
+    }
+  ]
+}

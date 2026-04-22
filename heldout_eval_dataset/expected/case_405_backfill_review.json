@@ -1,0 +1,70 @@
+{
+  "summary": "Devon, Mira, and Luis reviewed historical backfill, moved the cutover from September 9 to September 16, confirmed the DBA window, and noted that rollback rehearsal was blocked by a checksum bug.",
+  "topics": [
+    {
+      "name": "Historical backfill",
+      "summary": "The team moved historical backfill from September 9 to September 16."
+    },
+    {
+      "name": "Post-cutover checks",
+      "summary": "Rollback rehearsal was blocked by a checksum bug in the dry run."
+    },
+    {
+      "name": "DBA window",
+      "summary": "The DBA window was approved for September 16."
+    }
+  ],
+  "decisions": [
+    {
+      "text": "Start the historical backfill on September 9.",
+      "topic": "Historical backfill",
+      "status": "superseded",
+      "timestamp": "00:06",
+      "evidence": "Devon: \"September 9 is off the table for the historical backfill.\"",
+      "resolution_note": "The team replaced the September 9 target with September 16."
+    },
+    {
+      "text": "Move the historical backfill to September 16.",
+      "topic": "Historical backfill",
+      "status": "made",
+      "timestamp": "00:47",
+      "evidence": "Devon: \"Let's move the historical backfill to September 16.\""
+    }
+  ],
+  "action_items": [
+    {
+      "task": "Rehearse the rollback plan.",
+      "owner": "Mira",
+      "status": "blocked",
+      "due_date": "Thursday",
+      "timestamp": "00:34",
+      "evidence": "Mira: \"Rollback rehearsal is blocked by a checksum bug in the dry run.\"",
+      "resolution_note": "The checksum bug blocked the rehearsal."
+    },
+    {
+      "task": "Draft the customer cutover email.",
+      "owner": "Luis",
+      "status": "done",
+      "due_date": "Friday",
+      "timestamp": "01:01",
+      "evidence": "Luis: \"The customer cutover email draft is done.\"",
+      "resolution_note": "The draft email was completed."
+    }
+  ],
+  "open_questions": [
+    {
+      "question": "Will the DBA window be approved for the September 9 cutover?",
+      "topic": "DBA window",
+      "owner": null,
+      "status": "resolved",
+      "timestamp": "00:19",
+      "evidence": "Luis: \"The DBA window is approved, but only for September 16.\"",
+      "resolution_note": "The DBA window was approved for the new date."
+    }
+  ],
+  "participants": [
+    "Devon",
+    "Mira",
+    "Luis"
+  ]
+}

@@ -270,11 +270,6 @@ def route_query(
     route_start = time.perf_counter()
     mode = query_mode()
     vector_index_load_ms = 0.0
-    if mode in {"semantic", "auto"}:
-        if vector_index is None:
-            vector_load_start = time.perf_counter()
-            vector_index = load_vector_index(vector_index_dir())
-            vector_index_load_ms = (time.perf_counter() - vector_load_start) * 1000.0
 
     exact_thread_start = time.perf_counter()
     exact_thread_candidates = score_exact_thread_candidates(views, question, intent)
@@ -285,7 +280,7 @@ def route_query(
     diagnostics = build_route_diagnostics(exact_thread_candidates, exact_source_candidates)
     diagnostics["vector_index"] = {
         "enabled": mode in {"semantic", "auto"},
-        "loaded": bool(vector_index),
+        "loaded": False,
         "document_count": len((vector_index or {}).get("documents", [])),
     }
     diagnostics["timing_ms"] = {
@@ -412,6 +407,52 @@ def route_query(
             "timing_ms": _finalize_timing(diagnostics, route_start),
         }
 
+    if mode == "semantic":
+        if _semantic_mode_accepts_exact_thread(gate_recommendation, exact_thread):
+            matched = [item["view"] for item in exact_thread_candidates[:3]]
+            primary_bundles = _bundles_for_view(bundles, exact_thread["view"])
+            supplemental = select_supplemental_bundles(bundles, exact_thread["view"], question, intent)
+            return {
+                "path": "thread",
+                "path_mode": "exact_thread",
+                "confidence": exact_thread["confidence"],
+                "escalated": False,
+                "reasons": (
+                    exact_thread["reasons"]
+                    + ["Semantic mode preserved the structurally strong exact thread match."]
+                ),
+                "gate_recommendation": gate_recommendation,
+                "diagnostics": diagnostics,
+                "thread": exact_thread["view"],
+                "matched_threads": matched,
+                "primary_bundles": primary_bundles,
+                "supplemental_bundles": supplemental,
+                "timing_ms": _finalize_timing(diagnostics, route_start),
+            }
+        if _semantic_mode_accepts_exact_source(gate_recommendation, exact_source):
+            return {
+                "path": "source",
+                "path_mode": "exact_source",
+                "confidence": exact_source["confidence"],
+                "escalated": False,
+                "reasons": (
+                    exact_source["reasons"]
+                    + ["Semantic mode preserved the structurally strong exact source fallback."]
+                ),
+                "gate_recommendation": gate_recommendation,
+                "diagnostics": diagnostics,
+                "source_bundles": _selected_exact_source_bundles(exact_source_candidates),
+                "timing_ms": _finalize_timing(diagnostics, route_start),
+            }
+
+    if mode in {"semantic", "auto"} and vector_index is None:
+        vector_load_start = time.perf_counter()
+        vector_index = load_vector_index(vector_index_dir())
+        vector_index_load_ms = (time.perf_counter() - vector_load_start) * 1000.0
+        diagnostics["timing_ms"]["vector_index_load"] = round(vector_index_load_ms, 3)
+        diagnostics["vector_index"]["loaded"] = bool(vector_index)
+        diagnostics["vector_index"]["document_count"] = len((vector_index or {}).get("documents", []))
+
     semantic_thread_start = time.perf_counter()
     semantic_thread_result = _semantic_select_threads(views, question, intent, limit=3, vector_index=vector_index)
     diagnostics["timing_ms"]["semantic_thread_selection"] = round(
@@ -434,6 +475,28 @@ def route_query(
             "diagnostics": diagnostics,
             "thread": primary,
             "matched_threads": semantic_threads,
+            "primary_bundles": primary_bundles,
+            "supplemental_bundles": supplemental,
+            "timing_ms": _finalize_timing(diagnostics, route_start),
+        }
+
+    if exact_thread and gate_recommendation == "exact_thread":
+        matched = [item["view"] for item in exact_thread_candidates[:3]]
+        primary_bundles = _bundles_for_view(bundles, exact_thread["view"])
+        supplemental = select_supplemental_bundles(bundles, exact_thread["view"], question, intent)
+        return {
+            "path": "thread",
+            "path_mode": "exact_thread",
+            "confidence": exact_thread["confidence"],
+            "escalated": True,
+            "reasons": (
+                exact_thread["reasons"]
+                + ["Semantic thread selection found nothing stronger, so the grounded exact thread match was kept."]
+            ),
+            "gate_recommendation": gate_recommendation,
+            "diagnostics": diagnostics,
+            "thread": exact_thread["view"],
+            "matched_threads": matched,
             "primary_bundles": primary_bundles,
             "supplemental_bundles": supplemental,
             "timing_ms": _finalize_timing(diagnostics, route_start),
@@ -545,21 +608,33 @@ def score_exact_thread_candidates(
         rank = _thread_match_rank(view, normalized_question, intent)
         if rank < 0:
             continue
+        identity_bonus = _identity_thread_type_bonus(view, normalized_question, intent)
         support_bonus = 2 if _thread_has_current_support(view, intent) else 0
         source_bonus = 1 if _thread_has_sources(view, intent) else 0
-        score = rank + support_bonus + source_bonus
+        score = rank + identity_bonus + support_bonus + source_bonus
         candidates.append(
             {
                 "view": view,
                 "score": score,
                 "match_rank": rank,
+                "identity_bonus": identity_bonus,
                 "support_bonus": support_bonus,
                 "source_bonus": source_bonus,
                 "confidence": "medium",
-                "reasons": _exact_thread_reasons(view, rank, support_bonus, source_bonus),
+                "reasons": _exact_thread_reasons(view, rank, identity_bonus, support_bonus, source_bonus),
             }
         )
-    candidates.sort(key=lambda item: item["score"], reverse=True)
+    candidates.sort(
+        key=lambda item: (
+            item["score"],
+            item.get("identity_bonus", 0),
+            item.get("match_rank", 0),
+            item.get("support_bonus", 0),
+            item.get("source_bonus", 0),
+            1 if item["view"].thread_type == "explicit_topic" else 0,
+        ),
+        reverse=True,
+    )
     if candidates:
         top_score = candidates[0]["score"]
         close_count = sum(1 for item in candidates if item["score"] >= top_score - 1)
@@ -932,6 +1007,14 @@ def _render_person_thread_answer(
         if normalized_rendered in relationship_summary_keys:
             continue
         additional.append(rendered)
+    if not role_summaries and not relationship_summaries:
+        existing_additional = {_normalize(text) for text in additional}
+        for snippet in _primary_bundle_topic_context(primary_bundles):
+            normalized_snippet = _normalize(snippet)
+            if normalized_snippet in existing_additional:
+                continue
+            existing_additional.add(normalized_snippet)
+            additional.append(snippet)
     if additional:
         fragments.append("Additional context: " + "; ".join(additional[:2]))
     answer = _join_sentences(fragments)
@@ -1334,7 +1417,16 @@ def _thread_match_rank(view: ThreadView, normalized_question: str, intent: str) 
     display = _normalize(view.display_name)
     if not display:
         return -1
+    if view.thread_type == "source_local_fallback":
+        return -1
     if not _thread_supports_intent(view, intent):
+        return -1
+    if (
+        view.thread_type == "person"
+        and not _question_requests_identity(normalized_question)
+        and not _question_requests_speaker_statement(normalized_question)
+        and not _question_mentions_display_name(normalized_question, display)
+    ):
         return -1
     question_terms = set(_meaningful_terms(normalized_question))
     display_tokens = set(display.split())
@@ -1353,9 +1445,17 @@ def _thread_match_rank(view: ThreadView, normalized_question: str, intent: str) 
         return 3
     if _content_overlap_supports_exact_thread(question_terms, overlap):
         return 1
-    if view.thread_type == "source_local_fallback":
-        return -1
     return -1
+
+
+def _identity_thread_type_bonus(view: ThreadView, normalized_question: str, intent: str) -> int:
+    if intent != "thread_state" or not _question_requests_identity(normalized_question):
+        return 0
+    if view.thread_type == "person":
+        return 2
+    if view.thread_type == "explicit_topic":
+        return -1
+    return 0
 
 
 def _semantic_select_threads(
@@ -1409,18 +1509,35 @@ def _semantic_select_threads(
                 vector_index,
                 question=question,
                 kind="thread",
-                limit=max(limit + 1, 4),
+                limit=max(limit + 2, 6),
                 min_score=0.25,
             )
-            allowed_ids = {item["ref_id"] for item in vector_hits}
             diagnostics["vector_used"] = True
             diagnostics["vector_hit_count"] = len(vector_hits)
         except RuntimeError:
-            allowed_ids = set()
-        narrowed = [view for view in candidates if view.thread_id in allowed_ids]
-        if narrowed:
-            candidates = narrowed
-        diagnostics["candidate_count_after"] = len(candidates)
+            vector_hits = []
+    else:
+        vector_hits = []
+    vector_hit_map = {
+        str(item["ref_id"]): {
+            "rank": index,
+            "score": float(item.get("score") or 0.0),
+        }
+        for index, item in enumerate(vector_hits)
+    }
+    shortlisted = _shortlist_semantic_thread_candidates(
+        candidates,
+        question,
+        intent,
+        vector_hit_map=vector_hit_map,
+        limit=max(limit + 3, 6),
+    )
+    diagnostics["candidate_count_after"] = len(shortlisted)
+    diagnostics["shortlist_count"] = len(shortlisted)
+    if not shortlisted:
+        return {"selected": [], "diagnostics": diagnostics}
+    candidates = [item["view"] for item in shortlisted]
+    shortlist_signals = {item["view"].thread_id: item for item in shortlisted}
 
     payload = [
         {
@@ -1430,6 +1547,14 @@ def _semantic_select_threads(
             "notes": list(view.notes[:2]),
             "current_claim_texts": [claim.get("text") for claim in view.current_claims[:4]],
             "history_claim_texts": [claim.get("text") for claim in view.history[:6]],
+            "relevance_signals": {
+                "shortlist_score": shortlist_signals[view.thread_id]["score"],
+                "term_overlap": shortlist_signals[view.thread_id]["term_overlap"],
+                "display_overlap": shortlist_signals[view.thread_id]["display_overlap"],
+                "phrase_overlap": shortlist_signals[view.thread_id]["phrase_overlap"],
+                "vector_rank": shortlist_signals[view.thread_id].get("vector_rank"),
+                "vector_score": shortlist_signals[view.thread_id].get("vector_score"),
+            },
         }
         for view in candidates
     ]
@@ -1439,11 +1564,15 @@ def _semantic_select_threads(
             system_prompt=(
                 "Select the most relevant existing communication thread views for the user's question. "
                 "Prefer no match over a weak match. Only use the candidate thread ids provided. "
+                "Use the relevance signals as hints, but only select candidates that clearly match the same "
+                "topic, entity, or thread continuity as the user's request. Reject generic overlap and reject "
+                "person threads unless the user is asking about that person or their quoted statement. "
                 "Return JSON with keys: thread_ids (array), confidence (low|medium|high), rationale."
             ),
             user_prompt=json.dumps(
                 {
                     "question": question,
+                    "intent": intent,
                     "candidates": payload,
                 },
                 indent=2,
@@ -1473,6 +1602,12 @@ def _semantic_select_threads(
         if not view:
             continue
         if not _thread_supports_intent(view, intent):
+            continue
+        if not _semantic_thread_selection_is_valid(
+            view,
+            question,
+            shortlist_signals.get(view.thread_id),
+        ):
             continue
         selected.append(view)
         if len(selected) >= limit:
@@ -1531,18 +1666,35 @@ def _semantic_select_source_bundles(
                 vector_index,
                 question=question,
                 kind="source",
-                limit=4,
+                limit=6,
                 min_score=0.2,
             )
-            allowed_ids = {item["ref_id"] for item in vector_hits}
             diagnostics["vector_used"] = True
             diagnostics["vector_hit_count"] = len(vector_hits)
         except RuntimeError:
-            allowed_ids = set()
-        narrowed = [bundle for bundle in bundles if bundle.source_document.source_id in allowed_ids]
-        if narrowed:
-            candidates = narrowed
-        diagnostics["candidate_count_after"] = len(candidates)
+            vector_hits = []
+    else:
+        vector_hits = []
+    vector_hit_map = {
+        str(item["ref_id"]): {
+            "rank": index,
+            "score": float(item.get("score") or 0.0),
+        }
+        for index, item in enumerate(vector_hits)
+    }
+    shortlisted = _shortlist_semantic_source_candidates(
+        candidates,
+        question,
+        intent,
+        vector_hit_map=vector_hit_map,
+        limit=6,
+    )
+    diagnostics["candidate_count_after"] = len(shortlisted)
+    diagnostics["shortlist_count"] = len(shortlisted)
+    if not shortlisted:
+        return {"selected": [], "diagnostics": diagnostics}
+    candidates = [item["bundle"] for item in shortlisted]
+    shortlist_signals = {item["bundle"].source_document.source_id: item for item in shortlisted}
 
     payload = [
         {
@@ -1558,6 +1710,13 @@ def _semantic_select_source_bundles(
                 }
                 for claim in bundle.claims[:12]
             ],
+            "relevance_signals": {
+                "shortlist_score": shortlist_signals[bundle.source_document.source_id]["score"],
+                "term_overlap": shortlist_signals[bundle.source_document.source_id]["term_overlap"],
+                "phrase_overlap": shortlist_signals[bundle.source_document.source_id]["phrase_overlap"],
+                "vector_rank": shortlist_signals[bundle.source_document.source_id].get("vector_rank"),
+                "vector_score": shortlist_signals[bundle.source_document.source_id].get("vector_score"),
+            },
         }
         for bundle in candidates
     ]
@@ -1567,6 +1726,8 @@ def _semantic_select_source_bundles(
             system_prompt=(
                 "Choose up to three most relevant source documents for the user's question when no stable thread view matched. "
                 "Prefer no match over a weak match. Only use the provided source ids. "
+                "Use the relevance signals as hints, but only select sources that actually carry the same topic or "
+                "entity continuity as the user question. Reject generic overlap. "
                 "Return JSON with keys: source_ids (array), confidence (low|medium|high), rationale."
             ),
             user_prompt=json.dumps(
@@ -1600,6 +1761,12 @@ def _semantic_select_source_bundles(
     for source_id in response.get("source_ids", []):
         bundle = bundle_map.get(str(source_id))
         if not bundle or not _bundle_claims_for_intent(bundle, intent):
+            continue
+        if not _semantic_source_selection_is_valid(
+            bundle,
+            intent,
+            shortlist_signals.get(bundle.source_document.source_id),
+        ):
             continue
         selected.append(bundle)
         if len(selected) >= 3:
@@ -1894,10 +2061,15 @@ def _source_gate_accepts(diagnostics: dict[str, Any], thresholds: dict[str, Any]
 def _exact_thread_reasons(
     view: ThreadView,
     rank: int,
+    identity_bonus: int,
     support_bonus: int,
     source_bonus: int,
 ) -> list[str]:
     reasons = [f"Exact thread match score {rank} for `{view.display_name}`."]
+    if identity_bonus > 0:
+        reasons.append("Identity-style query prefers person threads over topic threads.")
+    elif identity_bonus < 0:
+        reasons.append("Identity-style query downranks explicit-topic threads.")
     if support_bonus:
         reasons.append("Matched thread contains current claims relevant to the requested intent.")
     if source_bonus:
@@ -2012,6 +2184,36 @@ def _semantic_routing_reasons(
         reasons.append("No exact candidate was strong enough, so semantic escalation was required.")
     reasons.append(f"Semantic {chosen_path} retrieval produced the strongest available match.")
     return reasons
+
+
+def _semantic_mode_accepts_exact_thread(
+    gate_recommendation: str,
+    exact_thread: dict[str, Any] | None,
+) -> bool:
+    if gate_recommendation != "exact_thread" or not exact_thread:
+        return False
+    if exact_thread.get("match_rank", 0) >= 3:
+        return True
+    if exact_thread.get("confidence") == "high":
+        return True
+    return (
+        exact_thread.get("score", 0) >= 6
+        and (exact_thread.get("support_bonus") or 0) > 0
+        and (exact_thread.get("source_bonus") or 0) > 0
+    )
+
+
+def _semantic_mode_accepts_exact_source(
+    gate_recommendation: str,
+    exact_source: dict[str, Any] | None,
+) -> bool:
+    if gate_recommendation != "exact_source" or not exact_source:
+        return False
+    return bool(
+        exact_source.get("explicit_scope_bonus")
+        or exact_source.get("speaker_turn_bonus")
+        or exact_source.get("confidence") == "high"
+    )
 
 
 def select_supplemental_bundles(
@@ -2405,6 +2607,39 @@ def _question_requests_speaker_statement(question: str) -> bool:
     )
 
 
+def _question_requests_identity(question: str) -> bool:
+    normalized = _normalize(question)
+    return normalized.startswith("who is ") or normalized.startswith("who s ")
+
+
+def _question_mentions_display_name(normalized_question: str, normalized_display_name: str) -> bool:
+    if not normalized_question or not normalized_display_name:
+        return False
+    if normalized_display_name in normalized_question:
+        return True
+    question_terms = set(_meaningful_terms(normalized_question))
+    display_terms = set(_meaningful_terms(normalized_display_name))
+    return bool(question_terms & display_terms)
+
+
+def _primary_bundle_topic_context(primary_bundles: list[FactBundle]) -> list[str]:
+    snippets: list[str] = []
+    seen: set[str] = set()
+    for bundle in primary_bundles:
+        for claim in bundle.claims:
+            if claim.claim_type != "topic_summary":
+                continue
+            label = _clean_text(claim.metadata.get("topic_name")) or _clean_text(claim.topic_hint) or "Topic"
+            text = _clean_text(claim.text)
+            snippet = f"{label}: {text}" if text else label
+            normalized = _normalize(snippet)
+            if not normalized or normalized in seen:
+                continue
+            seen.add(normalized)
+            snippets.append(snippet)
+    return snippets
+
+
 def _meaningful_terms(normalized_question: str) -> list[str]:
     stop_words = {
         "what", "who", "is", "going", "on", "with", "the", "a", "an", "of", "for", "about", "still",
@@ -2516,6 +2751,115 @@ def _query_term_phrases(question_terms: list[str]) -> list[str]:
             if phrase:
                 phrases.append(phrase)
     return phrases
+
+
+def _shortlist_semantic_thread_candidates(
+    candidates: list[ThreadView],
+    question: str,
+    intent: str,
+    *,
+    vector_hit_map: dict[str, dict[str, Any]],
+    limit: int,
+) -> list[dict[str, Any]]:
+    normalized_question = _normalize(question)
+    ordered_terms = _meaningful_terms(normalized_question)
+    question_terms = set(ordered_terms)
+    scored: list[dict[str, Any]] = []
+    for view in candidates:
+        text = _normalize(_thread_cache_text(view))
+        display = _normalize(view.display_name)
+        thread_terms = set(_meaningful_terms(text))
+        display_terms = set(_meaningful_terms(display))
+        term_overlap = len(question_terms & thread_terms)
+        display_overlap = len(question_terms & display_terms)
+        phrase_overlap = _query_phrase_overlap(text, ordered_terms)
+        vector_signal = vector_hit_map.get(view.thread_id) or {}
+        vector_rank = vector_signal.get("rank")
+        vector_score = float(vector_signal.get("score") or 0.0)
+        anchored = term_overlap > 0 or display_overlap > 0 or phrase_overlap or vector_rank is not None
+        if not anchored:
+            continue
+        score = term_overlap * 10 + display_overlap * 8 + (6 if phrase_overlap else 0)
+        if _thread_has_current_support(view, intent):
+            score += 2
+        if _thread_has_sources(view, intent):
+            score += 1
+        if vector_rank is not None:
+            score += max(0, 6 - int(vector_rank))
+            score += int(round(vector_score * 10))
+        scored.append(
+            {
+                "view": view,
+                "score": score,
+                "term_overlap": term_overlap,
+                "display_overlap": display_overlap,
+                "phrase_overlap": phrase_overlap,
+                "vector_rank": vector_rank,
+                "vector_score": round(vector_score, 4) if vector_rank is not None else None,
+            }
+        )
+    scored.sort(
+        key=lambda item: (
+            item["score"],
+            item["display_overlap"],
+            item["term_overlap"],
+            item["vector_score"] or 0.0,
+            1 if item["view"].thread_type == "explicit_topic" else 0,
+        ),
+        reverse=True,
+    )
+    return scored[:limit]
+
+
+def _shortlist_semantic_source_candidates(
+    candidates: list[FactBundle],
+    question: str,
+    intent: str,
+    *,
+    vector_hit_map: dict[str, dict[str, Any]],
+    limit: int,
+) -> list[dict[str, Any]]:
+    normalized_question = _normalize(question)
+    ordered_terms = _meaningful_terms(normalized_question)
+    question_terms = set(ordered_terms)
+    scored: list[dict[str, Any]] = []
+    for bundle in candidates:
+        text = _bundle_cache_text(bundle)
+        normalized_text = _normalize(text)
+        bundle_terms = set(_meaningful_terms(normalized_text))
+        term_overlap = len(question_terms & bundle_terms)
+        phrase_overlap = _query_phrase_overlap(normalized_text, ordered_terms)
+        vector_signal = vector_hit_map.get(bundle.source_document.source_id) or {}
+        vector_rank = vector_signal.get("rank")
+        vector_score = float(vector_signal.get("score") or 0.0)
+        anchored = term_overlap > 0 or phrase_overlap or vector_rank is not None
+        if not anchored:
+            continue
+        score = term_overlap * 10 + (6 if phrase_overlap else 0)
+        if _bundle_has_sources(bundle, question, intent):
+            score += 2
+        if vector_rank is not None:
+            score += max(0, 6 - int(vector_rank))
+            score += int(round(vector_score * 10))
+        scored.append(
+            {
+                "bundle": bundle,
+                "score": score,
+                "term_overlap": term_overlap,
+                "phrase_overlap": phrase_overlap,
+                "vector_rank": vector_rank,
+                "vector_score": round(vector_score, 4) if vector_rank is not None else None,
+            }
+        )
+    scored.sort(
+        key=lambda item: (
+            item["score"],
+            item["term_overlap"],
+            item["vector_score"] or 0.0,
+        ),
+        reverse=True,
+    )
+    return scored[:limit]
 
 
 def _render_claim_with_status(claim: dict[str, Any]) -> str:
@@ -2636,6 +2980,43 @@ def _cached_source_selection(
     return selected
 
 
+def _semantic_thread_selection_is_valid(
+    view: ThreadView,
+    question: str,
+    signal: dict[str, Any] | None,
+) -> bool:
+    if not signal:
+        return False
+    normalized_question = _normalize(question)
+    if (
+        view.thread_type == "person"
+        and not _question_requests_identity(normalized_question)
+        and not _question_requests_speaker_statement(normalized_question)
+        and not _question_mentions_display_name(normalized_question, _normalize(view.display_name))
+    ):
+        return False
+    return bool(
+        signal.get("term_overlap")
+        or signal.get("display_overlap")
+        or signal.get("phrase_overlap")
+        or signal.get("vector_rank") is not None
+    )
+
+
+def _semantic_source_selection_is_valid(
+    bundle: FactBundle,
+    intent: str,
+    signal: dict[str, Any] | None,
+) -> bool:
+    if not signal or not _bundle_claims_for_intent(bundle, intent):
+        return False
+    return bool(
+        signal.get("term_overlap")
+        or signal.get("phrase_overlap")
+        or signal.get("vector_rank") is not None
+    )
+
+
 def _thread_cache_entry_is_safe(
     cached: dict[str, Any],
     question: str,
@@ -2651,6 +3032,17 @@ def _thread_cache_entry_is_safe(
         return False
     selected_terms = set()
     for view in selected:
+        if not _semantic_thread_selection_is_valid(
+            view,
+            question,
+            {
+                "term_overlap": 1,
+                "display_overlap": 1 if _question_mentions_display_name(_normalize(question), _normalize(view.display_name)) else 0,
+                "phrase_overlap": False,
+                "vector_rank": None,
+            },
+        ):
+            return False
         selected_terms.update(_meaningful_terms(_thread_cache_text(view)))
     if question_terms and not (question_terms & selected_terms):
         return False
@@ -2670,8 +3062,15 @@ def _source_cache_entry_is_safe(
     cached_terms = set(cached.get("query_terms") or [])
     if question_terms and cached_terms and question_terms != cached_terms:
         return False
+    intent = classify_query_intent(question)
     selected_terms = set()
     for bundle in selected:
+        if not _semantic_source_selection_is_valid(
+            bundle,
+            intent,
+            {"term_overlap": 1, "phrase_overlap": False, "vector_rank": None},
+        ):
+            return False
         selected_terms.update(_meaningful_terms(_bundle_cache_text(bundle)))
     if question_terms and not (question_terms & selected_terms):
         return False

@@ -1,0 +1,266 @@
+{
+  "thread_id": "billing-alert-cleanup",
+  "display_name": "Billing alert cleanup",
+  "thread_type": "explicit_topic",
+  "provenance": "derived_from_facts",
+  "source_ids": [
+    "case_401_alert_cleanup_plan",
+    "case_402_alert_cleanup_review",
+    "case_403_alert_cleanup_close"
+  ],
+  "claim_ids": [
+    "bb40124b8440eea2",
+    "79348a8bc2200bb3",
+    "b081dfc1174f7c4e",
+    "c74640e767ec0883",
+    "1ca005298141968b",
+    "46de065b560c584b",
+    "4bf9c02f98e6c4d2"
+  ],
+  "participants": [
+    "Iris",
+    "Omar",
+    "June"
+  ],
+  "status_snapshot": {
+    "decision_count": 4,
+    "action_item_count": 0,
+    "open_question_count": 0
+  },
+  "current_claims": [
+    {
+      "claim_id": "1ca005298141968b",
+      "claim_type": "decision",
+      "text": "Move the billing alert cleanup rollout to June 13.",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Billing alert cleanup",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "6fe8d1107cae0c8e",
+          "timestamp": "00:46",
+          "speaker": "Iris",
+          "evidence": "Let's move the billing alert cleanup rollout to June 13.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    },
+    {
+      "claim_id": "46de065b560c584b",
+      "claim_type": "topic_summary",
+      "text": "The team opened billing alert cleanup in production on June 13.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Billing alert cleanup",
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "5b313d1d927e0478",
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "We opened billing alert cleanup in production on June 13.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Billing alert cleanup"
+      }
+    },
+    {
+      "claim_id": "4bf9c02f98e6c4d2",
+      "claim_type": "decision",
+      "text": "Open billing alert cleanup in production on June 13.",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Billing alert cleanup",
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "5b313d1d927e0478",
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "We opened billing alert cleanup in production on June 13.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    }
+  ],
+  "history": [
+    {
+      "claim_id": "bb40124b8440eea2",
+      "claim_type": "topic_summary",
+      "text": "The team aligned on rolling out billing alert cleanup on June 6.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Billing alert cleanup",
+      "source_refs": [
+        {
+          "source_id": "case_401_alert_cleanup_plan",
+          "source_type": "meeting",
+          "fragment_id": "02fbd915887285a7",
+          "timestamp": "00:30",
+          "speaker": "June",
+          "evidence": "If the routing fix lands, June 6 works for the billing alert cleanup rollout.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Billing alert cleanup"
+      }
+    },
+    {
+      "claim_id": "79348a8bc2200bb3",
+      "claim_type": "decision",
+      "text": "Roll out billing alert cleanup on June 6.",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Billing alert cleanup",
+      "source_refs": [
+        {
+          "source_id": "case_401_alert_cleanup_plan",
+          "source_type": "meeting",
+          "fragment_id": "bfd3ac34b7dc6fbd",
+          "timestamp": "00:42",
+          "speaker": "Iris",
+          "evidence": "Agreed. Let's roll out billing alert cleanup on June 6.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    },
+    {
+      "claim_id": "b081dfc1174f7c4e",
+      "claim_type": "topic_summary",
+      "text": "The team moved billing alert cleanup from June 6 to June 13.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Billing alert cleanup",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "9f0cdd45b99a54b1",
+          "timestamp": "00:06",
+          "speaker": "Iris",
+          "evidence": "June 6 is no longer realistic for billing alert cleanup.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Billing alert cleanup"
+      }
+    },
+    {
+      "claim_id": "c74640e767ec0883",
+      "claim_type": "decision",
+      "text": "Roll out billing alert cleanup on June 6.",
+      "status": "superseded",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Billing alert cleanup",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "9f0cdd45b99a54b1",
+          "timestamp": "00:06",
+          "speaker": "Iris",
+          "evidence": "June 6 is no longer realistic for billing alert cleanup.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": "The team replaced the June 6 target with June 13."
+      }
+    },
+    {
+      "claim_id": "1ca005298141968b",
+      "claim_type": "decision",
+      "text": "Move the billing alert cleanup rollout to June 13.",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Billing alert cleanup",
+      "source_refs": [
+        {
+          "source_id": "case_402_alert_cleanup_review",
+          "source_type": "meeting",
+          "fragment_id": "6fe8d1107cae0c8e",
+          "timestamp": "00:46",
+          "speaker": "Iris",
+          "evidence": "Let's move the billing alert cleanup rollout to June 13.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    },
+    {
+      "claim_id": "46de065b560c584b",
+      "claim_type": "topic_summary",
+      "text": "The team opened billing alert cleanup in production on June 13.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Billing alert cleanup",
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "5b313d1d927e0478",
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "We opened billing alert cleanup in production on June 13.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Billing alert cleanup"
+      }
+    },
+    {
+      "claim_id": "4bf9c02f98e6c4d2",
+      "claim_type": "decision",
+      "text": "Open billing alert cleanup in production on June 13.",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Billing alert cleanup",
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "5b313d1d927e0478",
+          "timestamp": "00:04",
+          "speaker": "Iris",
+          "evidence": "We opened billing alert cleanup in production on June 13.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    }
+  ],
+  "unresolved_claim_ids": [],
+  "notes": []
+}

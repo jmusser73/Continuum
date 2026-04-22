@@ -1,0 +1,307 @@
+{
+  "source_document": {
+    "source_id": "case_406_backfill_close",
+    "source_type": "meeting",
+    "external_id": null,
+    "workspace_id": null,
+    "title": null,
+    "summary": "Devon, Mira, and Luis completed historical backfill on September 16 and assigned row-count review and customer follow-up work after the cutover.",
+    "participants": [
+      "Devon",
+      "Mira",
+      "Luis"
+    ],
+    "turn_count": 3,
+    "created_at": null,
+    "updated_at": null,
+    "source_url": null,
+    "provenance": {},
+    "payload_schema_version": "1",
+    "typed_payload": {},
+    "content_hash": null,
+    "status": "active",
+    "metadata": {
+      "source_path": "heldout_eval_dataset/expected/case_406_backfill_close.json",
+      "has_raw_turns": true,
+      "relationship_extraction": {
+        "attempted": false,
+        "backend_configured": false,
+        "success": false,
+        "reason": "no_backend_configured",
+        "max_retries": 2,
+        "timeout_seconds": 25.0,
+        "structural_candidate_count": 0,
+        "llm_raw_relationship_count": 0,
+        "extracted_count": 0
+      }
+    }
+  },
+  "turns": [
+    {
+      "turn_id": "7c2d07d33d1c60ba",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 0,
+      "timestamp": "00:05",
+      "speaker": "Devon",
+      "text": "We completed the historical backfill cutover on September 16.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "48c25d57f9535e95",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 1,
+      "timestamp": "00:18",
+      "speaker": "Mira",
+      "text": "I'll review the row count deltas after cutover by Wednesday.",
+      "source_url": null,
+      "metadata": {}
+    },
+    {
+      "turn_id": "121d3501f572d27c",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "fragment_id": null,
+      "ordinal": 2,
+      "timestamp": "00:31",
+      "speaker": "Luis",
+      "text": "I'll send the customer follow-up note after cutover by Tuesday.",
+      "source_url": null,
+      "metadata": {}
+    }
+  ],
+  "claims": [
+    {
+      "fact_id": "b1f9de7e9ed41f57",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "claim_type": "topic_summary",
+      "text": "The team completed the historical backfill cutover on September 16.",
+      "topic_hint": "Historical backfill",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "topic_name": "Historical backfill"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "7c2d07d33d1c60ba",
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "We completed the historical backfill cutover on September 16.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "c25553fb564e6b9c",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "claim_type": "topic_summary",
+      "text": "They assigned row-count review and customer follow-up work after the cutover.",
+      "topic_hint": "Post-cutover checks",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "topic_name": "Post-cutover checks"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "48c25d57f9535e95",
+          "timestamp": "00:18",
+          "speaker": "Mira",
+          "evidence": "I'll review the row count deltas after cutover by Wednesday.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "ffef3f5881ff6681",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "claim_type": "decision",
+      "text": "Complete the historical backfill cutover on September 16.",
+      "topic_hint": "Historical backfill",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "resolution_note": null
+      },
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "7c2d07d33d1c60ba",
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "We completed the historical backfill cutover on September 16.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "33f4e3ddf10ff07c",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "claim_type": "action_item",
+      "text": "Review the row count deltas after cutover.",
+      "topic_hint": null,
+      "status": "open",
+      "owner": "Mira",
+      "due_date": "Wednesday",
+      "metadata": {
+        "resolution_note": null
+      },
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "48c25d57f9535e95",
+          "timestamp": "00:18",
+          "speaker": "Mira",
+          "evidence": "I'll review the row count deltas after cutover by Wednesday.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "fa981168c876172c",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "claim_type": "action_item",
+      "text": "Send the customer follow-up note after cutover.",
+      "topic_hint": null,
+      "status": "open",
+      "owner": "Luis",
+      "due_date": "Tuesday",
+      "metadata": {
+        "resolution_note": null
+      },
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "121d3501f572d27c",
+          "timestamp": "00:31",
+          "speaker": "Luis",
+          "evidence": "I'll send the customer follow-up note after cutover by Tuesday.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "866b8764e96e7cd5",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "claim_type": "source_summary",
+      "text": "Devon, Mira, and Luis completed historical backfill on September 16 and assigned row-count review and customer follow-up work after the cutover.",
+      "topic_hint": null,
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "metadata": {},
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "7c2d07d33d1c60ba",
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "We completed the historical backfill cutover on September 16.",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "9e77bb8b1ed033e8",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Devon communicated a decision: Complete the historical backfill cutover on September 16.",
+      "topic_hint": "Devon",
+      "status": "made",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Devon",
+        "authority_kind": "decision_speaker"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "Devon: \"We completed the historical backfill cutover on September 16.\"",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "b6ceb6cb77dc636a",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Mira assigned or discussed follow-up work: Review the row count deltas after cutover.",
+      "topic_hint": "Mira",
+      "status": "open",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Mira",
+        "authority_kind": "action_item_speaker",
+        "owner": "Mira"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:18",
+          "speaker": "Mira",
+          "evidence": "Mira: \"I'll review the row count deltas after cutover by Wednesday.\"",
+          "source_url": null
+        }
+      ]
+    },
+    {
+      "fact_id": "230219d6e40f563f",
+      "source_id": "case_406_backfill_close",
+      "source_type": "meeting",
+      "claim_type": "person_authority",
+      "text": "Luis assigned or discussed follow-up work: Send the customer follow-up note after cutover.",
+      "topic_hint": "Luis",
+      "status": "open",
+      "owner": null,
+      "due_date": null,
+      "metadata": {
+        "person_name": "Luis",
+        "authority_kind": "action_item_speaker",
+        "owner": "Luis"
+      },
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:31",
+          "speaker": "Luis",
+          "evidence": "Luis: \"I'll send the customer follow-up note after cutover by Tuesday.\"",
+          "source_url": null
+        }
+      ]
+    }
+  ]
+}

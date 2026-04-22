@@ -1,0 +1,122 @@
+{
+  "thread_id": "post-launch-monitoring",
+  "display_name": "Post-launch monitoring",
+  "thread_type": "explicit_topic",
+  "provenance": "derived_from_facts",
+  "source_ids": [
+    "case_403_alert_cleanup_close"
+  ],
+  "claim_ids": [
+    "449151d3217d880d",
+    "fd311c045917dc97"
+  ],
+  "participants": [
+    "Iris",
+    "Omar"
+  ],
+  "status_snapshot": {
+    "decision_count": 0,
+    "action_item_count": 1,
+    "open_question_count": 0
+  },
+  "current_claims": [
+    {
+      "claim_id": "449151d3217d880d",
+      "claim_type": "topic_summary",
+      "text": "They assigned post-launch billing false-positive monitoring after launch.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Post-launch monitoring",
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "26a28fe7c4988264",
+          "timestamp": "00:44",
+          "speaker": "Omar",
+          "evidence": "I'll monitor post-launch billing false positives through Friday.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Post-launch monitoring"
+      }
+    },
+    {
+      "claim_id": "fd311c045917dc97",
+      "claim_type": "action_item",
+      "text": "Monitor post-launch billing false positives through Friday.",
+      "status": "open",
+      "owner": "Omar",
+      "due_date": "Friday",
+      "topic_hint": null,
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "26a28fe7c4988264",
+          "timestamp": "00:44",
+          "speaker": "Omar",
+          "evidence": "I'll monitor post-launch billing false positives through Friday.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    }
+  ],
+  "history": [
+    {
+      "claim_id": "449151d3217d880d",
+      "claim_type": "topic_summary",
+      "text": "They assigned post-launch billing false-positive monitoring after launch.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Post-launch monitoring",
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "26a28fe7c4988264",
+          "timestamp": "00:44",
+          "speaker": "Omar",
+          "evidence": "I'll monitor post-launch billing false positives through Friday.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "topic_name": "Post-launch monitoring"
+      }
+    },
+    {
+      "claim_id": "fd311c045917dc97",
+      "claim_type": "action_item",
+      "text": "Monitor post-launch billing false positives through Friday.",
+      "status": "open",
+      "owner": "Omar",
+      "due_date": "Friday",
+      "topic_hint": null,
+      "source_refs": [
+        {
+          "source_id": "case_403_alert_cleanup_close",
+          "source_type": "meeting",
+          "fragment_id": "26a28fe7c4988264",
+          "timestamp": "00:44",
+          "speaker": "Omar",
+          "evidence": "I'll monitor post-launch billing false positives through Friday.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "resolution_note": null
+      }
+    }
+  ],
+  "unresolved_claim_ids": [
+    "fd311c045917dc97"
+  ],
+  "notes": []
+}

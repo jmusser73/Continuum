@@ -1,0 +1,19 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:05",
+      "speaker": "Devon",
+      "message": "We completed the historical backfill cutover on September 16."
+    },
+    {
+      "timestamp": "00:18",
+      "speaker": "Mira",
+      "message": "I'll review the row count deltas after cutover by Wednesday."
+    },
+    {
+      "timestamp": "00:31",
+      "speaker": "Luis",
+      "message": "I'll send the customer follow-up note after cutover by Tuesday."
+    }
+  ]
+}

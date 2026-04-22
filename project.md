@@ -46,6 +46,7 @@ What is currently strong:
 - exact query routing
 - source-grounded responses
 - role extraction
+- seeded relationship extraction
 - authority extraction
 - structured `context_payload` for downstream LLM use
 - lifecycle state representation in derived memory
@@ -55,19 +56,20 @@ What is currently strong:
 
 What is still weak:
 
-- robust person-to-person relationship extraction
+- held-out and live-backend validation of relationship extraction
 - semantic routing calibration on held-out naming drift
+- cleaner entity continuity for person identity answers under mixed source context
 - broader entity memory beyond people
 - broader source coverage beyond the meeting/email-first path
 
 Current honest state:
 
 - the repo is no longer just a prototype read path; it now has ingestion, storage, rebuild, query, and MCP surfaces
-- the architecture is ahead of the reliability level of its weakest extraction path
+- the architecture is ahead of its held-out validation and live-backend verification
 - the system is more explicit about uncertainty and unavailable extraction than before
-- relationship extraction is still an unresolved capability, not a solved one
+- seeded relationship extraction is currently strong on local evaluation, but live-backend behavior and held-out generalization still need verification
 - the ingest -> rebuild -> ask -> MCP slice already exists for meeting transcripts and email
-- the most important remaining work is improving relationship quality without regressing the rest of that slice
+- identity answers are useful but still sometimes pull mixed thread context instead of clean short identity summaries
 
 ## 3. Working State
 
@@ -86,12 +88,12 @@ That working state should mean:
 
 The next major steps to reach that working state are:
 
-1. Make relationship extraction actually usable.
-   Improve the constrained relation extractor, schema, and validation until relationship recall is no longer effectively zero, without adding phrase-specific hacks.
+1. Verify relationship extraction beyond seeded fixtures.
+   Keep the constrained relation extractor, but validate live-backend behavior and held-out generalization before treating the capability as solved.
 2. Harden exact-first retrieval against unseen naming drift.
    Keep exact and source-local retrieval as the primary path, but calibrate semantic escalation on held-out cases where names and thread labels differ.
 3. Strengthen source-grounded entity continuity.
-   Improve stable identities for people, threads, and cross-source references without letting semantic retrieval become the truth layer.
+   Improve stable identities for people, threads, and cross-source references without letting semantic retrieval become the truth layer, and reduce mixed-context person answers.
 4. Expand only after the above slice is stable.
    Broaden source types and non-person entity memory after relationship quality and retrieval calibration are dependable.
 
@@ -99,12 +101,12 @@ The next major steps to reach that working state are:
 
 The immediate next step is:
 
-- work directly on the constrained relationship extraction path in [fact_builder.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/fact_builder.py)
+- verify seeded wins hold under live-backend and held-out evaluation, especially for relationship extraction and identity continuity
 - use [relation_eval_dataset/cases.json](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/relation_eval_dataset/cases.json) and [evaluate_fact_relations.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/evaluate_fact_relations.py) as the primary benchmark
 - verify no regressions in [evaluate_fact_queries.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/evaluate_fact_queries.py)
-- improve extraction through prompt/schema/validation changes, not heuristic phrase branches
+- inspect concrete person queries with [query_fact_memory.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/query_fact_memory.py) to reduce mixed-context identity answers without heuristic phrase branches
 
-This is the most important unresolved problem in the current architecture.
+This is the most important verification and cleanup problem in the current architecture.
 
 ## Canonical Rule
 

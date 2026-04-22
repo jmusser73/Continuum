@@ -1,0 +1,39 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:05",
+      "speaker": "Iris",
+      "message": "We need to decide when billing alert cleanup should go live."
+    },
+    {
+      "timestamp": "00:18",
+      "speaker": "Omar",
+      "message": "Routing still sends low-severity billing alerts to the primary pager."
+    },
+    {
+      "timestamp": "00:30",
+      "speaker": "June",
+      "message": "If the routing fix lands, June 6 works for the billing alert cleanup rollout."
+    },
+    {
+      "timestamp": "00:42",
+      "speaker": "Iris",
+      "message": "Agreed. Let's roll out billing alert cleanup on June 6."
+    },
+    {
+      "timestamp": "00:56",
+      "speaker": "Omar",
+      "message": "I'll validate pager routing for the low-severity billing alerts by Tuesday."
+    },
+    {
+      "timestamp": "01:09",
+      "speaker": "June",
+      "message": "I'll send the updated threshold plan to finance by Wednesday."
+    },
+    {
+      "timestamp": "01:22",
+      "speaker": "Iris",
+      "message": "One open question is whether finance will sign off on the billing threshold changes this week."
+    }
+  ]
+}

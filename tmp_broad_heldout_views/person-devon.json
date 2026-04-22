@@ -1,0 +1,377 @@
+{
+  "thread_id": "person-devon",
+  "display_name": "Devon",
+  "thread_type": "person",
+  "provenance": "derived_from_facts",
+  "source_ids": [
+    "case_404_backfill_plan",
+    "case_405_backfill_review",
+    "case_406_backfill_close"
+  ],
+  "claim_ids": [
+    "case_404_backfill_plan-devon-1",
+    "case_404_backfill_plan-devon-2",
+    "case_405_backfill_review-devon-1",
+    "case_405_backfill_review-devon-2",
+    "case_405_backfill_review-devon-3",
+    "case_406_backfill_close-devon-1",
+    "case_406_backfill_close-devon-2"
+  ],
+  "participants": [
+    "Devon",
+    "Mira",
+    "Luis"
+  ],
+  "status_snapshot": {
+    "person_context_count": 6
+  },
+  "current_claims": [
+    {
+      "claim_id": "case_404_backfill_plan-devon-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Devon, Mira, and Luis planned historical backfill for September 9, assigned rollback rehearsal and customer email work, and left the DBA window unresolved.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_404_backfill_plan",
+          "source_type": "meeting",
+          "fragment_id": "a0eee93fac767036",
+          "timestamp": "00:17",
+          "speaker": "Mira",
+          "evidence": "If the DBA window comes through, September 9 works for the historical backfill.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_404_backfill_plan-devon-2",
+      "claim_type": "person_context",
+      "text": "Devon communicated a decision: Start the historical backfill on September 9.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_404_backfill_plan",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:29",
+          "speaker": "Devon",
+          "evidence": "Devon: \"Agreed. Let's start the historical backfill on September 9.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    },
+    {
+      "claim_id": "case_405_backfill_review-devon-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Devon, Mira, and Luis reviewed historical backfill, moved the cutover from September 9 to September 16, confirmed the DBA window, and noted that rollback rehearsal was blocked by a checksum bug.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "7bcf32837d0475de",
+          "timestamp": "00:34",
+          "speaker": "Mira",
+          "evidence": "Rollback rehearsal is blocked by a checksum bug in the dry run.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_405_backfill_review-devon-3",
+      "claim_type": "person_context",
+      "text": "Devon communicated a decision: Move the historical backfill to September 16.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:47",
+          "speaker": "Devon",
+          "evidence": "Devon: \"Let's move the historical backfill to September 16.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    },
+    {
+      "claim_id": "case_406_backfill_close-devon-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Devon, Mira, and Luis completed historical backfill on September 16 and assigned row-count review and customer follow-up work after the cutover.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "7c2d07d33d1c60ba",
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "We completed the historical backfill cutover on September 16.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_406_backfill_close-devon-2",
+      "claim_type": "person_context",
+      "text": "Devon communicated a decision: Complete the historical backfill cutover on September 16.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "Devon: \"We completed the historical backfill cutover on September 16.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    }
+  ],
+  "history": [
+    {
+      "claim_id": "case_404_backfill_plan-devon-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Devon, Mira, and Luis planned historical backfill for September 9, assigned rollback rehearsal and customer email work, and left the DBA window unresolved.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_404_backfill_plan",
+          "source_type": "meeting",
+          "fragment_id": "a0eee93fac767036",
+          "timestamp": "00:17",
+          "speaker": "Mira",
+          "evidence": "If the DBA window comes through, September 9 works for the historical backfill.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_404_backfill_plan-devon-2",
+      "claim_type": "person_context",
+      "text": "Devon communicated a decision: Start the historical backfill on September 9.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_404_backfill_plan",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:29",
+          "speaker": "Devon",
+          "evidence": "Devon: \"Agreed. Let's start the historical backfill on September 9.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    },
+    {
+      "claim_id": "case_405_backfill_review-devon-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Devon, Mira, and Luis reviewed historical backfill, moved the cutover from September 9 to September 16, confirmed the DBA window, and noted that rollback rehearsal was blocked by a checksum bug.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": "7bcf32837d0475de",
+          "timestamp": "00:34",
+          "speaker": "Mira",
+          "evidence": "Rollback rehearsal is blocked by a checksum bug in the dry run.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_405_backfill_review-devon-2",
+      "claim_type": "person_context",
+      "text": "Devon communicated a decision: Start the historical backfill on September 9.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:06",
+          "speaker": "Devon",
+          "evidence": "Devon: \"September 9 is off the table for the historical backfill.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    },
+    {
+      "claim_id": "case_405_backfill_review-devon-3",
+      "claim_type": "person_context",
+      "text": "Devon communicated a decision: Move the historical backfill to September 16.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_405_backfill_review",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:47",
+          "speaker": "Devon",
+          "evidence": "Devon: \"Let's move the historical backfill to September 16.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    },
+    {
+      "claim_id": "case_406_backfill_close-devon-1",
+      "claim_type": "person_context",
+      "text": "Participant in this communication. Source summary: Devon, Mira, and Luis completed historical backfill on September 16 and assigned row-count review and customer follow-up work after the cutover.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": "7c2d07d33d1c60ba",
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "We completed the historical backfill cutover on September 16.",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "source_summary"
+      }
+    },
+    {
+      "claim_id": "case_406_backfill_close-devon-2",
+      "claim_type": "person_context",
+      "text": "Devon communicated a decision: Complete the historical backfill cutover on September 16.",
+      "status": null,
+      "owner": null,
+      "due_date": null,
+      "topic_hint": "Devon",
+      "source_refs": [
+        {
+          "source_id": "case_406_backfill_close",
+          "source_type": "meeting",
+          "fragment_id": null,
+          "timestamp": "00:05",
+          "speaker": "Devon",
+          "evidence": "Devon: \"We completed the historical backfill cutover on September 16.\"",
+          "source_url": null
+        }
+      ],
+      "metadata": {
+        "source_kind": "person_authority",
+        "authority_level": null,
+        "authority_kind": "decision_speaker",
+        "role_title": null,
+        "organization": null,
+        "related_person": null,
+        "relationship_type": null
+      }
+    }
+  ],
+  "unresolved_claim_ids": [],
+  "notes": [
+    "This person view is derived from participant mentions and person-linked context in source materials."
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "conversation": [
+    {
+      "timestamp": "00:04",
+      "speaker": "Iris",
+      "message": "We opened billing alert cleanup in production on June 13."
+    },
+    {
+      "timestamp": "00:18",
+      "speaker": "Omar",
+      "message": "Pager routing validation completed before the launch."
+    },
+    {
+      "timestamp": "00:31",
+      "speaker": "Iris",
+      "message": "Keep the launch decision tied to June 13."
+    },
+    {
+      "timestamp": "00:44",
+      "speaker": "Omar",
+      "message": "I'll monitor post-launch billing false positives through Friday."
+    }
+  ]
+}

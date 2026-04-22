@@ -424,24 +424,25 @@ def _find_role_signals(participant: str, text_blocks: list[dict[str, Any]]) -> l
         )
         if not is_self_turn and not mentions_person:
             continue
-        if not _supports_role_inference(cleaned, participant, is_self_turn=is_self_turn):
-            continue
         person_blocks.append(
             {
                 "text": cleaned,
                 "normalized": normalized,
                 "source_ref": block.get("source_ref"),
                 "is_self_turn": is_self_turn,
+                "supports_role_inference": _supports_role_inference(cleaned, participant, is_self_turn=is_self_turn),
             }
         )
 
-    for block in person_blocks:
+    for index, block in enumerate(person_blocks):
         cleaned = block["text"]
         normalized = block["normalized"]
+        if not block.get("supports_role_inference"):
+            continue
         for role in _extract_role_titles(normalized):
             if not _is_valid_role_signal(role, cleaned, participant, is_self_turn=bool(block.get("is_self_turn"))):
                 continue
-            organization = _extract_organization(cleaned)
+            organization = _extract_organization(cleaned) or _nearby_self_reported_organization(person_blocks, index)
             signal_text = cleaned
             key = _normalize("||".join([signal_text, role, organization or ""]))
             if key in seen:
@@ -457,6 +458,20 @@ def _find_role_signals(participant: str, text_blocks: list[dict[str, Any]]) -> l
                 }
             )
     return signals
+
+
+def _nearby_self_reported_organization(person_blocks: list[dict[str, Any]], origin_index: int) -> str | None:
+    if origin_index < 0 or origin_index >= len(person_blocks):
+        return None
+    ordered_indices = sorted(range(len(person_blocks)), key=lambda index: (abs(index - origin_index), index))
+    for index in ordered_indices:
+        block = person_blocks[index]
+        if not block.get("is_self_turn"):
+            continue
+        organization = _extract_organization(block.get("text") or "")
+        if organization:
+            return organization
+    return None
 
 
 def _extract_role_titles(normalized_text: str) -> list[str]:
@@ -544,6 +559,7 @@ def _supports_role_inference(text: str, participant: str, *, is_self_turn: bool)
             "i served as ",
             "i became ",
             "hired me as ",
+            "hired me again as ",
             "hired me back as ",
             "joined as ",
         )
@@ -575,7 +591,7 @@ def _is_valid_role_signal(role: str, text: str, participant: str, *, is_self_tur
             rf"\bmy\s+(?:role|title)\s+(?:is|was)?\s*(?:an?|the)?\s*{escaped_role}\b",
             rf"\bi\s+(?:work|worked|serve|served)\s+as\s+(?:an?|the)?\s*{escaped_role}\b",
             rf"\bi\s+became\s+(?:an?|the)?\s*{escaped_role}\b",
-            rf"\b(?:they|he|she)\s+hired\s+me(?:\s+back)?\s+as\s+(?:an?|the|their|his|her)?\s*{escaped_role}\b",
+            rf"\bhired\s+me(?:\s+back|\s+again)?\s+as\s+(?:an?|the|their|his|her)?\s*{escaped_role}\b",
             rf"\bi\s+joined\s+as\s+(?:an?|the)?\s*{escaped_role}\b",
         )
         return any(re.search(pattern, normalized_text) for pattern in self_patterns)
@@ -969,12 +985,15 @@ def _relationship_candidates_from_turn(
         escaped = re.escape(related_person)
         patterns = [
             ("reports_to", rf"\bI\s+report\s+to\s+{escaped}\b"),
+            ("reports_to", rf"\bI\s+roll\s+up\s+to\s+{escaped}\b"),
             ("manager_of", rf"\bI\s+manage\s+{escaped}\b"),
+            ("manager_of", rf"\b{escaped}\s+rolls?\s+up\s+through\s+me\b"),
             ("assigner", rf"\bI\s+assigned\s+{escaped}\b"),
             ("approver", rf"\bI\s+approve\s+{escaped}(?:'s\b|\b)"),
             ("approver", rf"\b{escaped}(?:'s\b|\b).{{0,80}}\bneeds\s+my\s+(?:sign[\-\s]?off|approval)\b"),
             ("collaborator", rf"\bI\s+(?:worked|work)\s+closely\s+with\s+{escaped}\b"),
             ("hired_by", rf"\b{escaped}\s+hired\s+me\b"),
+            ("hired_by", rf"\b{escaped}\s+brought\s+me\s+into\b"),
             ("mentor", rf"\b{escaped}\s+(?:is|was)\s+my\s+mentor\b"),
         ]
         for relationship_type, pattern in patterns:
@@ -982,19 +1001,31 @@ def _relationship_candidates_from_turn(
             if match:
                 add_candidate(relationship_type, related_person, match.group(0))
 
-    if sole_person:
+    pronoun_person = sole_person or _sole_related_person_from_candidates(candidates)
+    if pronoun_person:
         hired_match = re.search(r"\b(?:he|she)\s+hired\s+me(?:\s+[^.]*)?", text, flags=re.IGNORECASE)
         if hired_match:
-            add_candidate("hired_by", sole_person, hired_match.group(0))
+            add_candidate("hired_by", pronoun_person, hired_match.group(0))
+        brought_match = re.search(r"\b(?:he|she)\s+brought\s+me\s+into(?:\s+[^.]*)?", text, flags=re.IGNORECASE)
+        if brought_match:
+            add_candidate("hired_by", pronoun_person, brought_match.group(0))
         mentor_match = re.search(
-            r"\b(?:he|she)\s+(?:has\s+been|was|is)\s+(?:a\s+)?mentor\b|\bhas\s+been\s+a\s+mentor\b|\bis\s+my\s+mentor\b",
+            r"\b(?:he|she)(?:\s+has\s+been|['’]s\s+been|\s+was|\s+is)\s+(?:(?:a|my)\s+)?mentor\b|\bhas\s+been\s+(?:a|my)\s+mentor\b|\bis\s+my\s+mentor\b",
             text,
             flags=re.IGNORECASE,
         )
         if mentor_match:
-            add_candidate("mentor", sole_person, mentor_match.group(0))
+            add_candidate("mentor", pronoun_person, mentor_match.group(0))
 
     return candidates
+
+
+def _sole_related_person_from_candidates(candidates: list[dict[str, Any]]) -> str | None:
+    related_people = {_optional_text(candidate.get("related_person")) for candidate in candidates}
+    related_people = {name for name in related_people if name}
+    if len(related_people) != 1:
+        return None
+    return next(iter(related_people))
 
 
 def _relationship_summary(*, related_person: str, relationship_type: str) -> str:
