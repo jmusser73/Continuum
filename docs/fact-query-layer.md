@@ -14,8 +14,14 @@ Query immutable fact bundles and conservative thread views without relying on th
   [fact_query.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/fact_query.py)
 - CLI:
   [query_fact_memory.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/query_fact_memory.py)
+- global operator CLI:
+  [memory_cli.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/memory_cli.py)
+- global wrapper:
+  [memory](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/memory)
 - long-lived service:
   [fact_query_service.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/fact_query_service.py)
+- MCP server:
+  [mcp_fact_memory_server.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/mcp_fact_memory_server.py)
 - evaluator:
   [evaluate_fact_queries.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/evaluate_fact_queries.py)
 - runner:
@@ -145,9 +151,55 @@ If `fact_query_cache/` exists, repeated semantic selections can be served from c
 
 Semantic and embedding backends are now bounded by `LLM_HTTP_TIMEOUT_SECONDS` so query-time escalation cannot hang indefinitely waiting on the model backend.
 
-## Service Mode
+## Current User-Facing Path
 
-For MCP-style use, run the query layer as a long-lived JSONL service:
+The recommended local operator surface is now `ai-memory`, not the lower-level query script.
+
+Typical usage:
+
+```bash
+ai-memory ask "Who is Lena?"
+ai-memory ask --query-mode auto "What changed with billing alerts?"
+ai-memory ask --format json "What is Shield Base?"
+ai-memory list-threads
+```
+
+`query_fact_memory.py` still matters for:
+
+- explicit debugging
+- evaluation development
+- lower-level service experiments
+- running the query layer without the global CLI wrapper
+
+## Service Mode And MCP
+
+The long-lived query service remains available for direct JSONL use:
+
+```bash
+.venv/bin/python query_fact_memory.py --views-dir memory_views --fact-dir fact_base --vector-index-dir vector_index --query-mode auto serve
+```
+
+For normal MCP use, prefer the dedicated `ai-memory` MCP server:
+
+```bash
+.venv/bin/python mcp_fact_memory_server.py \
+  --postgres-dsn postgresql://postgres:postgres@localhost:54329/ai_memory_live \
+  --query-mode auto
+```
+
+Current MCP shape:
+
+- server name: `ai-memory`
+- canonical tools: `ai-memory.ask`, `ai-memory.list_threads`, `ai-memory.get_source`, `ai-memory.get_thread`, `ai-memory.reload`, `ai-memory.rebuild`, `ai-memory.ingestion_status`
+- legacy aliases: `memory.*` still work for compatibility
+- resources:
+  - `ai-memory://usage`
+  - `ai-memory://source/{source_id}`
+  - `ai-memory://thread/{thread_id}`
+
+The MCP server now exposes usage/resources intentionally so resource-first agents do not conclude the server is empty.
+
+For direct JSONL query-service use:
 
 ```bash
 .venv/bin/python query_fact_memory.py --views-dir memory_views --fact-dir fact_base --vector-index-dir vector_index --query-mode auto serve
@@ -221,4 +273,4 @@ It also reports:
 
 ## Current Limitation
 
-The fact query layer is safer than the older graph query path because it falls back to source-local evidence instead of forcing weak merges, and the new auto mode gives it a measured decision boundary. It is still an early read layer, though. The next improvement should be a stronger semantic selector over fact/view candidates, validated against held-out cases and production shadow traffic.
+The fact query layer is safer than the older graph query path because it falls back to source-local evidence instead of forcing weak merges, and the new auto mode gives it a measured decision boundary. The largest remaining gaps are still held-out semantic pressure, cleaner identity answers under mixed source context, and broader source/entity coverage beyond the current meeting/email/document working slice.

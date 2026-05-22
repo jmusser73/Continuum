@@ -522,6 +522,139 @@ class FactQueryMatchingTests(unittest.TestCase):
         self.assertEqual(["billing-alert-cleanup"], captured["thread_ids"])
         self.assertEqual(["billing-alert-cleanup"], [view.thread_id for view in result["selected"]])
 
+    def test_person_identity_answer_prefers_source_summary_over_action_items(self) -> None:
+        person_view = ThreadView(
+            thread_id="person-lena-park",
+            display_name="Lena Park",
+            thread_type="person",
+            source_ids=["meeting-1", "meeting-2"],
+            current_claims=[
+                {
+                    "claim_type": "person_context",
+                    "text": (
+                        "Participant in this communication. Source summary: Lena Park is engineering manager at Kino, "
+                        "reports to Priya Shah, and manages Marcus Lee."
+                    ),
+                    "topic_hint": "Lena Park",
+                    "metadata": {"source_kind": "source_summary"},
+                    "source_refs": [],
+                },
+                {
+                    "claim_type": "person_context",
+                    "text": "Update the rollback checklist for the service migration.",
+                    "topic_hint": "Lena Park",
+                    "metadata": {"source_kind": "action_item", "status": "open"},
+                    "source_refs": [{"source_id": "meeting-1"}],
+                },
+                {
+                    "claim_type": "person_context",
+                    "text": "Lena Park assigned or discussed follow-up work: Update the rollback checklist for the service migration.",
+                    "topic_hint": "Lena Park",
+                    "metadata": {"source_kind": "person_authority", "authority_kind": "action_item_speaker"},
+                    "source_refs": [{"source_id": "meeting-1"}],
+                },
+            ],
+        )
+
+        result = ask_fact_memory(
+            [person_view],
+            "Who is Lena?",
+            bundles=[],
+            vector_index={"documents": []},
+        )
+
+        self.assertEqual("exact_thread", result["retrieval_path"])
+        self.assertIn("engineering manager at Kino", result["answer"])
+        self.assertIn("reports to Priya Shah", result["answer"])
+        self.assertNotIn("Update the rollback checklist", result["answer"].split(".")[0])
+
+    def test_rich_person_identity_answer_omits_source_local_appendix(self) -> None:
+        person_view = ThreadView(
+            thread_id="person-marcus-lee",
+            display_name="Marcus Lee",
+            thread_type="person",
+            source_ids=["meeting-1", "meeting-2"],
+            current_claims=[
+                {
+                    "claim_type": "person_context",
+                    "text": "Manages Marcus Lee.",
+                    "topic_hint": "Marcus Lee",
+                    "metadata": {
+                        "source_kind": "person_relationship",
+                        "related_person": "Lena Park",
+                        "relationship_type": "manager_of",
+                        "relationship_direction": "inbound",
+                    },
+                    "source_refs": [{"source_id": "meeting-1"}],
+                },
+                {
+                    "claim_type": "person_context",
+                    "text": "Approves work or requests for Marcus Lee.",
+                    "topic_hint": "Marcus Lee",
+                    "metadata": {
+                        "source_kind": "person_relationship",
+                        "related_person": "Lena Park",
+                        "relationship_type": "approver",
+                        "relationship_direction": "inbound",
+                    },
+                    "source_refs": [{"source_id": "meeting-2"}],
+                },
+                {
+                    "claim_type": "person_context",
+                    "text": (
+                        "Participant in this communication. Source summary: Lena Park and Marcus Lee "
+                        "reviewed Marcus's platform responsibilities."
+                    ),
+                    "topic_hint": "Marcus Lee",
+                    "metadata": {"source_kind": "source_summary"},
+                    "source_refs": [{"source_id": "meeting-1"}],
+                },
+                {
+                    "claim_type": "person_context",
+                    "text": "Update the rollback checklist for the service migration.",
+                    "topic_hint": "Marcus Lee",
+                    "metadata": {"source_kind": "action_item", "status": "open"},
+                    "source_refs": [{"source_id": "meeting-1"}],
+                },
+            ],
+        )
+        bundle = FactBundle(
+            source_document=SourceDocument(
+                source_id="meeting-2",
+                summary="Lena Park and Marcus Lee reviewed Marcus's platform responsibilities.",
+            ),
+            claims=[
+                ClaimFact(
+                    fact_id="approval",
+                    source_id="meeting-2",
+                    claim_type="person_relationship",
+                    text="I approve Marcus Lee's production access requests for the platform team.",
+                    topic_hint="Marcus Lee",
+                )
+            ],
+            turns=[
+                SourceTurn(
+                    turn_id="turn-1",
+                    source_id="meeting-2",
+                    ordinal=1,
+                    speaker="Lena Park",
+                    text="I approve Marcus Lee's production access requests for the platform team.",
+                )
+            ],
+        )
+
+        result = ask_fact_memory(
+            [person_view],
+            "Who is Marcus?",
+            bundles=[bundle],
+            vector_index={"documents": []},
+        )
+
+        self.assertIn("Reports to Lena Park", result["answer"])
+        self.assertIn("Has work approved by Lena Park", result["answer"])
+        self.assertNotIn("Additional context", result["answer"])
+        self.assertNotIn("Additional source-local context", result["answer"])
+
     def test_ask_fact_memory_returns_source_local_answer_for_explicit_source_scope(self) -> None:
         view = ThreadView(
             thread_id="communication-preferences",

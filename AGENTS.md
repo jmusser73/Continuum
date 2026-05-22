@@ -67,7 +67,7 @@ What is currently strong:
 - rebuildable fact/view architecture with clear truth boundaries
 - MCP exposure over the fact/query layer
 - ingestion/storage scaffolding for multi-source workflows
-- meeting transcript and email ingest/rebuild are already wired into the supported path
+- meeting transcript, email, and document ingest/rebuild are already wired into the supported path
 
 What is still an active gap:
 
@@ -75,7 +75,7 @@ What is still an active gap:
 - held-out calibration of semantic retrieval and entity/thread naming drift
 - cleaner entity continuity for person identity answers under mixed source context
 - broader entity memory beyond people
-- broader source coverage beyond the current meeting/email-first workflows
+- broader source coverage beyond the current meeting/email/document working slice
 
 ## Working State Definition
 
@@ -83,10 +83,10 @@ The near-term goal is not “everything solved.” The near-term goal is a **wor
 
 That working slice should mean:
 
-- ingest at least meeting transcripts and email into canonical source documents
+- ingest at least meeting transcripts, email, and documents into canonical source documents
 - rebuild fact bundles and thread views deterministically
 - answer grounded questions through the fact query layer with usable `context_payload`
-- expose that same read path through MCP
+- expose that same read path through MCP and the `ai-memory` CLI
 - surface extraction gaps explicitly instead of faking missing capability
 - pass seeded evaluations and hold up on at least one held-out path without benchmark-specific hacks
 
@@ -414,7 +414,7 @@ Current priority order for this repo:
    - Improve stable identity for people, threads, and cross-source references without moving truth into vectors.
    - Expand beyond people only after the person memory path is reliably grounded.
 4. Expand source coverage after the current slice is stable.
-   - Broaden beyond meeting/email-first workflows only after relationship quality and retrieval calibration are dependable.
+   - Broaden beyond the current meeting/email/document working slice only after relationship quality and retrieval calibration are dependable.
 
 ## If You Change Person/Relation Logic
 

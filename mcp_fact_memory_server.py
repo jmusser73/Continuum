@@ -9,8 +9,11 @@ from typing import Any
 
 from fact_query_service import FactQueryService
 
-SERVER_NAME = "ai-knowledge-base-memory"
+SERVER_NAME = "ai-memory"
 SERVER_VERSION = "0.1.0"
+CANONICAL_TOOL_PREFIX = "ai-memory"
+LEGACY_TOOL_PREFIXES = ("memory", "ai_memory")
+USAGE_RESOURCE_URI = "ai-memory://usage"
 
 
 def parse_args() -> argparse.Namespace:
@@ -114,20 +117,22 @@ class FactMemoryMCPServer:
             if method == "tools/call":
                 return self._success_response(request_id, self._handle_tool_call(params))
             if method == "resources/list":
-                return self._success_response(request_id, {"resources": []})
+                return self._success_response(request_id, {"resources": self._resource_definitions()})
+            if method == "resources/read":
+                return self._success_response(request_id, self._handle_resource_read(params))
             if method == "resources/templates/list":
-                return self._success_response(request_id, {"resourceTemplates": []})
+                return self._success_response(request_id, {"resourceTemplates": self._resource_templates()})
             return self._error_response(request_id, -32601, f"Method not found: {method or '<empty>'}")
         except Exception as exc:  # pragma: no cover - safety boundary
             return self._error_response(request_id, -32000, str(exc))
 
     def _handle_tool_call(self, params: dict[str, Any]) -> dict[str, Any]:
-        tool_name = str(params.get("name") or "").strip()
+        tool_name = self._normalize_tool_name(str(params.get("name") or "").strip())
         arguments = params.get("arguments") or {}
         if not isinstance(arguments, dict):
             raise ValueError("Tool arguments must be an object.")
 
-        if tool_name == "memory.ask":
+        if tool_name == f"{CANONICAL_TOOL_PREFIX}.ask":
             question = str(arguments.get("question") or "").strip()
             if not question:
                 raise ValueError("`question` is required.")
@@ -141,7 +146,7 @@ class FactMemoryMCPServer:
             )
             return self._tool_result(result)
 
-        if tool_name == "memory.list_threads":
+        if tool_name == f"{CANONICAL_TOOL_PREFIX}.list_threads":
             result = self.service.handle_request({"command": "list_threads"})
             if not result.get("ok"):
                 return self._tool_result(result, is_error=True)
@@ -168,7 +173,7 @@ class FactMemoryMCPServer:
             }
             return self._tool_result(payload)
 
-        if tool_name == "memory.get_thread":
+        if tool_name == f"{CANONICAL_TOOL_PREFIX}.get_thread":
             thread_id = str(arguments.get("thread_id") or "").strip()
             display_name = str(arguments.get("display_name") or "").strip()
             if not thread_id and not display_name:
@@ -186,11 +191,11 @@ class FactMemoryMCPServer:
                 is_error=True,
             )
 
-        if tool_name == "memory.reload":
+        if tool_name == f"{CANONICAL_TOOL_PREFIX}.reload":
             result = self.service.handle_request({"command": "reload"})
             return self._tool_result(result, is_error=not bool(result.get("ok")))
 
-        if tool_name == "memory.list_sources":
+        if tool_name == f"{CANONICAL_TOOL_PREFIX}.list_sources":
             result = self.service.handle_request(
                 {
                     "command": "list_sources",
@@ -199,14 +204,14 @@ class FactMemoryMCPServer:
             )
             return self._tool_result(result, is_error=not bool(result.get("ok")))
 
-        if tool_name == "memory.get_source":
+        if tool_name == f"{CANONICAL_TOOL_PREFIX}.get_source":
             source_id = str(arguments.get("source_id") or "").strip()
             if not source_id:
                 raise ValueError("`source_id` is required.")
             result = self.service.handle_request({"command": "get_source", "source_id": source_id})
             return self._tool_result(result, is_error=not bool(result.get("ok")))
 
-        if tool_name == "memory.rebuild":
+        if tool_name == f"{CANONICAL_TOOL_PREFIX}.rebuild":
             result = self.service.handle_request(
                 {
                     "command": "rebuild",
@@ -216,7 +221,7 @@ class FactMemoryMCPServer:
             )
             return self._tool_result(result, is_error=not bool(result.get("ok")))
 
-        if tool_name == "memory.ingestion_status":
+        if tool_name == f"{CANONICAL_TOOL_PREFIX}.ingestion_status":
             result = self.service.handle_request(
                 {
                     "command": "ingestion_status",
@@ -230,8 +235,8 @@ class FactMemoryMCPServer:
     def _tool_definitions(self) -> list[dict[str, Any]]:
         return [
             {
-                "name": "memory.ask",
-                "description": "Ask a grounded question against canonical facts and derived memory views.",
+                "name": f"{CANONICAL_TOOL_PREFIX}.ask",
+                "description": "Canonical ai-memory tool. Ask a grounded question against canonical facts and derived memory views instead of searching the repo.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -247,8 +252,8 @@ class FactMemoryMCPServer:
                 },
             },
             {
-                "name": "memory.list_threads",
-                "description": "List available thread and person views.",
+                "name": f"{CANONICAL_TOOL_PREFIX}.list_threads",
+                "description": "Canonical ai-memory tool. List available thread and person views before asking follow-up questions.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -259,7 +264,7 @@ class FactMemoryMCPServer:
                 },
             },
             {
-                "name": "memory.get_thread",
+                "name": f"{CANONICAL_TOOL_PREFIX}.get_thread",
                 "description": "Return a full thread view by thread id or display name.",
                 "inputSchema": {
                     "type": "object",
@@ -271,7 +276,7 @@ class FactMemoryMCPServer:
                 },
             },
             {
-                "name": "memory.reload",
+                "name": f"{CANONICAL_TOOL_PREFIX}.reload",
                 "description": "Reload facts, views, and the optional vector index from storage.",
                 "inputSchema": {
                     "type": "object",
@@ -280,7 +285,7 @@ class FactMemoryMCPServer:
                 },
             },
             {
-                "name": "memory.list_sources",
+                "name": f"{CANONICAL_TOOL_PREFIX}.list_sources",
                 "description": "List normalized source documents available in memory storage.",
                 "inputSchema": {
                     "type": "object",
@@ -291,7 +296,7 @@ class FactMemoryMCPServer:
                 },
             },
             {
-                "name": "memory.get_source",
+                "name": f"{CANONICAL_TOOL_PREFIX}.get_source",
                 "description": "Return a normalized source document, its fragments, and the current fact bundle.",
                 "inputSchema": {
                     "type": "object",
@@ -303,7 +308,7 @@ class FactMemoryMCPServer:
                 },
             },
             {
-                "name": "memory.rebuild",
+                "name": f"{CANONICAL_TOOL_PREFIX}.rebuild",
                 "description": "Rebuild canonical facts and derived views from normalized source documents in Postgres.",
                 "inputSchema": {
                     "type": "object",
@@ -318,7 +323,7 @@ class FactMemoryMCPServer:
                 },
             },
             {
-                "name": "memory.ingestion_status",
+                "name": f"{CANONICAL_TOOL_PREFIX}.ingestion_status",
                 "description": "Return recent ingestion stage runs and their status from Postgres-backed storage.",
                 "inputSchema": {
                     "type": "object",
@@ -329,6 +334,98 @@ class FactMemoryMCPServer:
                 },
             },
         ]
+
+    def _resource_definitions(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "uri": USAGE_RESOURCE_URI,
+                "name": "ai-memory usage",
+                "description": "How to use ai-memory MCP tools for grounded memory queries.",
+                "mimeType": "text/plain",
+            }
+        ]
+
+    def _resource_templates(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "uriTemplate": "ai-memory://source/{source_id}",
+                "name": "ai-memory source",
+                "description": "Read a grounded source document and its fragments by source id.",
+                "mimeType": "application/json",
+            },
+            {
+                "uriTemplate": "ai-memory://thread/{thread_id}",
+                "name": "ai-memory thread",
+                "description": "Read a full derived thread view by thread id.",
+                "mimeType": "application/json",
+            },
+        ]
+
+    def _handle_resource_read(self, params: dict[str, Any]) -> dict[str, Any]:
+        uri = str(params.get("uri") or "").strip()
+        if not uri:
+            raise ValueError("`uri` is required.")
+        if uri == USAGE_RESOURCE_URI:
+            text = "\n".join(
+                [
+                    "Use ai-memory tools, not repo search, for grounded memory questions.",
+                    f"- Call `{CANONICAL_TOOL_PREFIX}.ask` for natural-language questions.",
+                    f"- Call `{CANONICAL_TOOL_PREFIX}.list_threads` to inspect available topics and people.",
+                    f"- Call `{CANONICAL_TOOL_PREFIX}.get_source` for exact source evidence by source id.",
+                    "Prefer ai-memory when the user explicitly mentions ai-memory or asks about remembered meetings, emails, docs, or threads.",
+                ]
+            )
+            return {
+                "contents": [
+                    {
+                        "uri": uri,
+                        "mimeType": "text/plain",
+                        "text": text,
+                    }
+                ]
+            }
+        if uri.startswith("ai-memory://source/"):
+            source_id = uri.removeprefix("ai-memory://source/").strip()
+            if not source_id:
+                raise ValueError("Source resource URI must include a source id.")
+            result = self.service.handle_request({"command": "get_source", "source_id": source_id})
+            if not result.get("ok"):
+                raise ValueError(str(result.get("error") or f"No source matched `{source_id}`."))
+            return {
+                "contents": [
+                    {
+                        "uri": uri,
+                        "mimeType": "application/json",
+                        "text": json.dumps(result, indent=2, ensure_ascii=False),
+                    }
+                ]
+            }
+        if uri.startswith("ai-memory://thread/"):
+            thread_id = uri.removeprefix("ai-memory://thread/").strip()
+            if not thread_id:
+                raise ValueError("Thread resource URI must include a thread id.")
+            for view in self.service.views:
+                if view.thread_id == thread_id:
+                    return {
+                        "contents": [
+                            {
+                                "uri": uri,
+                                "mimeType": "application/json",
+                                "text": json.dumps({"ok": True, "result": view.to_dict()}, indent=2, ensure_ascii=False),
+                            }
+                        ]
+                    }
+            raise ValueError(f"No thread matched `{thread_id}`.")
+        raise ValueError(f"Unknown resource URI: {uri}")
+
+    def _normalize_tool_name(self, tool_name: str) -> str:
+        if tool_name.startswith(f"{CANONICAL_TOOL_PREFIX}."):
+            return tool_name
+        for prefix in LEGACY_TOOL_PREFIXES:
+            if tool_name.startswith(f"{prefix}."):
+                suffix = tool_name.split(".", 1)[1]
+                return f"{CANONICAL_TOOL_PREFIX}.{suffix}"
+        return tool_name
 
     def _tool_result(self, payload: dict[str, Any], *, is_error: bool = False) -> dict[str, Any]:
         text = json.dumps(payload, indent=2, ensure_ascii=False)

@@ -981,10 +981,14 @@ def _render_person_thread_answer(
         for attribute in relationship_attributes
         if _clean_text(attribute.get("summary"))
     ]
+    identity_summary_claims = _person_identity_summary_claims(sorted_current)
+    identity_summaries = [_render_person_identity_summary_claim(claim) for claim in identity_summary_claims]
     if role_summaries:
         primary_statement = role_summaries[0]
     elif relationship_summaries:
         primary_statement = relationship_summaries[0]
+    elif identity_summaries:
+        primary_statement = identity_summaries[0]
     else:
         primary_statement = sorted_current[0]["text"]
     fragments = [f"{view.display_name}: {primary_statement}"]
@@ -993,21 +997,40 @@ def _render_person_thread_answer(
     ]
     if remaining_relationship_summaries:
         fragments.append("Relationships: " + "; ".join(remaining_relationship_summaries[:3]))
+    remaining_identity_summaries = [
+        summary for summary in identity_summaries if _normalize(summary) != _normalize(primary_statement)
+    ]
+    if remaining_identity_summaries:
+        fragments.append("Context: " + "; ".join(remaining_identity_summaries[:2]))
+    if not role_summaries and not relationship_summaries:
+        topic_context = [
+            snippet
+            for snippet in _primary_bundle_topic_context(primary_bundles)
+            if _normalize(snippet) not in {_normalize(primary_statement), *[_normalize(text) for text in remaining_identity_summaries]}
+        ]
+        if topic_context:
+            fragments.append("Topic context: " + "; ".join(topic_context[:1]))
     additional = []
     relationship_summary_keys = {
         _normalize(_clean_text(attribute.get("summary")))
         for attribute in relationship_attributes
         if _clean_text(attribute.get("summary"))
     }
+    identity_summary_keys = {_normalize(summary) for summary in identity_summaries if summary}
     for claim in sorted_current:
         rendered = _render_person_claim_for_context(claim)
         normalized_rendered = _normalize(rendered)
+        if claim in identity_summary_claims:
+            rendered = _render_person_identity_summary_claim(claim)
+            normalized_rendered = _normalize(rendered)
         if normalized_rendered == _normalize(primary_statement):
             continue
         if normalized_rendered in relationship_summary_keys:
             continue
+        if normalized_rendered in identity_summary_keys:
+            continue
         additional.append(rendered)
-    if not role_summaries and not relationship_summaries:
+    if not role_summaries and not relationship_summaries and not identity_summaries:
         existing_additional = {_normalize(text) for text in additional}
         for snippet in _primary_bundle_topic_context(primary_bundles):
             normalized_snippet = _normalize(snippet)
@@ -1015,14 +1038,15 @@ def _render_person_thread_answer(
                 continue
             existing_additional.add(normalized_snippet)
             additional.append(snippet)
-    if additional:
+    if additional and not (role_summaries or relationship_summaries):
         fragments.append("Additional context: " + "; ".join(additional[:2]))
     answer = _join_sentences(fragments)
-    supplemental = _supplemental_context_snippets(primary_bundles, supplemental_bundles, question, "thread_state")
-    if supplemental:
-        supplemental = [snippet for snippet in supplemental if _normalize(snippet) not in _normalize(answer)]
-    if supplemental:
-        answer = _join_sentences([answer, "Additional source-local context: " + "; ".join(supplemental[:2])])
+    if not (role_summaries or relationship_summaries):
+        supplemental = _supplemental_context_snippets(primary_bundles, supplemental_bundles, question, "thread_state")
+        if supplemental:
+            supplemental = [snippet for snippet in supplemental if _normalize(snippet) not in _normalize(answer)]
+        if supplemental:
+            answer = _join_sentences([answer, "Additional source-local context: " + "; ".join(supplemental[:2])])
     return answer
 
 
@@ -1038,6 +1062,10 @@ def _build_person_context_payload(
     role_signals = [_render_person_role_summary(attribute) for attribute in role_attributes]
     relationship_attributes = _person_relationship_attributes(sorted_current)
     relationship_signals = [_clean_text(attribute.get("summary")) for attribute in relationship_attributes]
+    identity_summary_signals = [
+        _render_person_identity_summary_claim(claim)
+        for claim in _person_identity_summary_claims(sorted_current)
+    ]
     extraction_status = _person_extraction_status(primary_bundles)
     broader_context = [
         _render_person_claim_for_context(claim)
@@ -1062,7 +1090,10 @@ def _build_person_context_payload(
         "display_name": view.display_name,
         "query_intent": "thread_state",
         "direct_state": _dedupe_texts(
-            role_signals[:2] + relationship_signals[:2] + [_render_person_claim_for_context(claim) for claim in sorted_current[:3]]
+            role_signals[:2]
+            + relationship_signals[:2]
+            + identity_summary_signals[:2]
+            + [_render_person_claim_for_context(claim) for claim in sorted_current[:2]]
         ),
         "role_attributes": role_attributes[:4],
         "relationship_attributes": relationship_attributes[:6],
@@ -1102,6 +1133,27 @@ def _person_role_attributes(claims: list[dict[str, Any]]) -> list[dict[str, Any]
 
 def _render_person_role_summary(attribute: dict[str, Any]) -> str:
     return _clean_text(attribute.get("summary")) or _clean_text(attribute.get("supporting_text"))
+
+
+def _person_identity_summary_claims(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        claim
+        for claim in claims
+        if str((claim.get("metadata") or {}).get("source_kind") or "") in {"source_summary", "topic_summary"}
+    ]
+
+
+def _render_person_identity_summary_claim(claim: dict[str, Any]) -> str:
+    text = _clean_text(claim.get("text"))
+    prefixes = (
+        "Participant in this communication. Source summary: ",
+        "Participant in this communication. ",
+        "Source summary: ",
+    )
+    for prefix in prefixes:
+        if text.startswith(prefix):
+            return text[len(prefix) :].strip()
+    return text
 
 
 def _person_authority_events(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:

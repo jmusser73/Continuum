@@ -1,29 +1,32 @@
-# Query Layer
+# Legacy Query Layer
 
-The local query layer is the first read interface over the synthesized communication memory graph.
+This file documents the older synthesized-memory query path, not the current primary architecture.
 
-## Goal
+## Status
 
-Provide deterministic, source-grounded access to the memory graph before MCP exposure.
+The legacy graph query layer is still present in the repo for reference and comparison, but it is no longer the recommended read path.
 
-This layer is intended to answer questions like:
+Current primary read path:
 
-- what is going on with X?
-- what changed recently?
-- what decisions were made?
-- what action items are still open?
-- what questions remain unresolved?
+- facts and views:
+  [fact_query.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/fact_query.py)
+- operator CLI:
+  [memory_cli.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/memory_cli.py)
+- query CLI:
+  [query_fact_memory.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/query_fact_memory.py)
+- MCP server:
+  [mcp_fact_memory_server.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/mcp_fact_memory_server.py)
 
-## Current Design
-
-Implementation files:
+## Legacy Files
 
 - query engine: [memory_query.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/memory_query.py)
 - CLI: [query_memory.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/query_memory.py)
 - evaluator: [evaluate_queries.py](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/evaluate_queries.py)
 - dataset: [query_eval_dataset/cases.json](/Users/jeffmusser/WebstormProjects/ai-knowledge-base/query_eval_dataset/cases.json)
 
-The query layer currently supports:
+## What It Did
+
+The legacy layer queried synthesized topic memories and supported:
 
 - `topic-state`
 - `decisions`
@@ -31,45 +34,30 @@ The query layer currently supports:
 - `open-questions`
 - `ask`
 
-It works by:
+It worked by:
 
-1. loading the synthesized topic memories
+1. loading synthesized topic memories
 2. classifying query intent
-3. ranking relevant memory nodes
-4. assembling a grounded response from current state, lifecycle state, change highlights, and item-level sources
+3. ranking memory nodes lexically
+4. assembling a grounded response from topic state and lifecycle state
 
-## Usage
+## Why It Is Legacy
 
-```bash
-python3 query_memory.py --memory-dir topic_memories topic-state "Scoped access rollout"
-python3 query_memory.py --memory-dir topic_memories decisions --topic "Dashboard rollout"
-python3 query_memory.py --memory-dir topic_memories action-items --topic "Rollout readiness" --status open
-python3 query_memory.py --memory-dir topic_memories ask "What changed with scoped access rollout?"
-```
+The repo moved to the fact/view/query architecture because it provides:
 
-Text output:
+- clearer truth boundaries
+- rebuildable derived views
+- exact-first routing
+- safer source-local fallback
+- explicit semantic escalation
+- better MCP exposure over the stable read path
 
-```bash
-python3 query_memory.py --memory-dir topic_memories --format text ask "What changed with scoped access rollout?"
-```
+## When To Use It
 
-## Evaluation
+Only use the legacy layer when:
 
-Run the query benchmark with:
+- comparing older benchmark behavior
+- debugging regressions against topic-memory prototypes
+- reading historical docs or experiments that still reference `query_memory.py`
 
-```bash
-./run_query_eval.sh
-```
-
-Current benchmark metrics:
-
-- topic hit rate
-- intent hit rate
-- answer keyword coverage
-- source meeting coverage
-
-## Known Limits
-
-- query ranking is still deterministic and lexical, not embedding-based
-- this layer assembles grounded responses, but it does not yet do richer temporal diffs like custom time-window comparisons
-- it is optimized for local validation before MCP, not final production retrieval behavior
+For current usage, use `ai-memory` or the fact-query layer instead.

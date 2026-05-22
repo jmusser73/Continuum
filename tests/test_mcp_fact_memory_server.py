@@ -23,7 +23,7 @@ class MCPFactMemoryServerTests(unittest.TestCase):
 
         self.assertEqual("2.0", response["jsonrpc"])
         self.assertEqual(1, response["id"])
-        self.assertEqual("ai-knowledge-base-memory", response["result"]["serverInfo"]["name"])
+        self.assertEqual("ai-memory", response["result"]["serverInfo"]["name"])
         self.assertIn("tools", response["result"]["capabilities"])
 
     def test_tools_list_exposes_memory_tools(self) -> None:
@@ -41,14 +41,14 @@ class MCPFactMemoryServerTests(unittest.TestCase):
         )
 
         tool_names = [tool["name"] for tool in response["result"]["tools"]]
-        self.assertIn("memory.ask", tool_names)
-        self.assertIn("memory.list_threads", tool_names)
-        self.assertIn("memory.get_thread", tool_names)
-        self.assertIn("memory.reload", tool_names)
-        self.assertIn("memory.list_sources", tool_names)
-        self.assertIn("memory.get_source", tool_names)
-        self.assertIn("memory.rebuild", tool_names)
-        self.assertIn("memory.ingestion_status", tool_names)
+        self.assertIn("ai-memory.ask", tool_names)
+        self.assertIn("ai-memory.list_threads", tool_names)
+        self.assertIn("ai-memory.get_thread", tool_names)
+        self.assertIn("ai-memory.reload", tool_names)
+        self.assertIn("ai-memory.list_sources", tool_names)
+        self.assertIn("ai-memory.get_source", tool_names)
+        self.assertIn("ai-memory.rebuild", tool_names)
+        self.assertIn("ai-memory.ingestion_status", tool_names)
 
     def test_memory_ask_calls_underlying_query_service(self) -> None:
         service = Mock()
@@ -68,7 +68,7 @@ class MCPFactMemoryServerTests(unittest.TestCase):
                 "id": 3,
                 "method": "tools/call",
                 "params": {
-                    "name": "memory.ask",
+                    "name": "ai-memory.ask",
                     "arguments": {
                         "question": "How are we implementing Feature A for Project A?",
                         "query_mode": "auto",
@@ -109,7 +109,7 @@ class MCPFactMemoryServerTests(unittest.TestCase):
                 "id": 4,
                 "method": "tools/call",
                 "params": {
-                    "name": "memory.get_source",
+                    "name": "ai-memory.get_source",
                     "arguments": {"source_id": "src-1"},
                 },
             }
@@ -134,7 +134,7 @@ class MCPFactMemoryServerTests(unittest.TestCase):
                 "id": 5,
                 "method": "tools/call",
                 "params": {
-                    "name": "memory.rebuild",
+                    "name": "ai-memory.rebuild",
                     "arguments": {"source_document_ids": ["src-1"]},
                 },
             }
@@ -144,6 +144,77 @@ class MCPFactMemoryServerTests(unittest.TestCase):
             {"command": "rebuild", "source_type": None, "source_document_ids": ["src-1"]}
         )
         self.assertFalse(response["result"]["isError"])
+
+    def test_resources_list_and_templates_expose_usage_and_uri_patterns(self) -> None:
+        with patch("mcp_fact_memory_server.FactQueryService") as service_cls:
+            service_cls.return_value = Mock()
+            server = FactMemoryMCPServer(views_dir="memory_views", fact_dir="fact_base")
+
+        resources = server.handle_message(
+            {
+                "jsonrpc": "2.0",
+                "id": 6,
+                "method": "resources/list",
+                "params": {},
+            }
+        )
+        templates = server.handle_message(
+            {
+                "jsonrpc": "2.0",
+                "id": 7,
+                "method": "resources/templates/list",
+                "params": {},
+            }
+        )
+
+        self.assertEqual("ai-memory://usage", resources["result"]["resources"][0]["uri"])
+        template_uris = [item["uriTemplate"] for item in templates["result"]["resourceTemplates"]]
+        self.assertIn("ai-memory://source/{source_id}", template_uris)
+        self.assertIn("ai-memory://thread/{thread_id}", template_uris)
+
+    def test_resources_read_usage_returns_guidance(self) -> None:
+        with patch("mcp_fact_memory_server.FactQueryService") as service_cls:
+            service_cls.return_value = Mock()
+            server = FactMemoryMCPServer(views_dir="memory_views", fact_dir="fact_base")
+
+        response = server.handle_message(
+            {
+                "jsonrpc": "2.0",
+                "id": 8,
+                "method": "resources/read",
+                "params": {"uri": "ai-memory://usage"},
+            }
+        )
+
+        text = response["result"]["contents"][0]["text"]
+        self.assertIn("Use ai-memory tools", text)
+        self.assertIn("ai-memory.ask", text)
+
+    def test_legacy_memory_tool_alias_still_works(self) -> None:
+        service = Mock()
+        service.handle_request.return_value = {
+            "ok": True,
+            "result": {
+                "answer": "Shield Base is a compliance automation platform.",
+            },
+        }
+        with patch("mcp_fact_memory_server.FactQueryService", return_value=service):
+            server = FactMemoryMCPServer(views_dir="memory_views", fact_dir="fact_base")
+
+        response = server.handle_message(
+            {
+                "jsonrpc": "2.0",
+                "id": 9,
+                "method": "tools/call",
+                "params": {
+                    "name": "memory.ask",
+                    "arguments": {"question": "What is Shield Base?"},
+                },
+            }
+        )
+
+        self.assertFalse(response["result"]["isError"])
+        service.handle_request.assert_called_once()
 
 
 if __name__ == "__main__":

@@ -21,3 +21,4 @@ memory_views_experimental/
 memory_views_manual_test/
 vector_index/
 fact_query_cache/
+.memory-cli.json
